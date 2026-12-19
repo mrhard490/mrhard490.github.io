@@ -365,11 +365,10 @@ select option { background: var(--bg-2); color: var(--text); }
 <div id="toast" class="toast" role="status"></div>
 
 <script>
-/* Подключение к облаку (Supabase). Заполняется один раз: адрес проекта и публичный ключ.
-   Публичный ключ не секретный — без входа с почтой и паролем он ничего не открывает. */
+/* Настройки планера. Ключ синхронизации сюда не вписывается: он хранится на каждом устройстве
+   отдельно и вводится в приложении (раздел «Синхронизация»). */
 window.PLANNER_CONFIG = {
-  supabaseUrl: 'https://ducemgkkhntazobywvpk.supabase.co',
-  supabaseAnonKey: 'sb_publishable_Fkp8YySMhAjPNZJXMt0dKQ_cbeb9HfE',
+  dataRepo: 'mrhard490/planer-data',
 };
 
 </script>
@@ -1559,19 +1558,18 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Синхронизация с облаком (Supabase): вход по почте и паролю, автоматическая отправка и получение
-   изменений, объединение правок с разных устройств, ежедневные копии с возможностью восстановить. */
+/* Синхронизация через GitHub: данные хранятся в приватном репозитории в виде файла planer-data.json.
+   «Ключ синхронизации» — персональный доступ GitHub с правом записи только в этот репозиторий.
+   Он хранится на каждом устройстве отдельно и в код сайта не попадает. */
 (function () {
   'use strict';
   const { h, icon, D, Modal, toast } = UI;
 
-  const SESSION_KEY = 'moy-planner.session';
-  const BASE_KEY = 'moy-planner.cloudBase';
-  const CFG_KEY = 'moy-planner.config';
-  const SNAP_KEY = 'moy-planner.lastSnapshot';
-  const POLL_MS = 60000;                        // как часто проверять изменения с других устройств
-  const SNAPSHOT_EVERY_MS = 20 * 3600 * 1000;   // копия в облаке — раз в сутки
-  const SNAPSHOT_KEEP_DAYS = 30;
+  const KEY_TOKEN = 'moy-planner.github-token';
+  const KEY_BASE = 'moy-planner.cloudBase';
+  const KEY_LAST = 'moy-planner.lastSnapshot';
+  const API = 'https://api.github.com';
+  const POLL_MS = 60000;
 
   function lsGet(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* хранилище недоступно */ } }
@@ -1579,6 +1577,7 @@ window.PLANNER_CONFIG = {
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const ts = (x) => (x && x.updatedAt ? (Date.parse(x.updatedAt) || 0) : 0);
   const online = () => navigator.onLine !== false;
+
   /** Строка без зависимости от порядка ключей (в облаке ключи хранятся в другом порядке) */
   function canonical(v) {
     if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
@@ -1586,24 +1585,27 @@ window.PLANNER_CONFIG = {
     return JSON.stringify(v);
   }
 
-  function SyncError(message, status) { this.message = message; this.status = status; }
-
-  /** Адрес и ключ берутся из js/config.js; их можно переопределить в окне «Настроить вручную». */
-  function config() {
-    const saved = lsGet(CFG_KEY) || {};
-    const c = Object.assign({}, window.PLANNER_CONFIG || {}, saved);
-    return { url: String(c.supabaseUrl || '').trim().replace(/\/+$/, ''), key: String(c.supabaseAnonKey || '').trim() };
+  function b64encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
   }
+  function b64decode(b64) {
+    const bin = atob(b64.replace(/\s/g, ''));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function SyncError(message, status) { this.message = message; this.status = status; }
 
   function describe(e) {
     const m = String((e && e.message) || e || '');
     if (e && e.status === 0) return 'Нет соединения с интернетом';
-    if (/invalid login|invalid_grant/i.test(m)) return 'Неверная почта или пароль';
-    if (/not confirmed/i.test(m)) return 'Почта не подтверждена. Откройте письмо от Supabase и перейдите по ссылке';
-    if (/already registered|user_already_exists/i.test(m)) return 'Аккаунт с такой почтой уже есть — войдите по паролю';
-    if (/at least 6|password/i.test(m)) return 'Пароль должен быть не короче 6 символов';
-    if (e && e.status === 429) return 'Слишком много попыток. Подождите минуту и повторите';
-    if (e && e.status === 401) return 'Сессия истекла — войдите снова';
+    if (e && e.status === 401) return 'Ключ синхронизации недействителен — проверьте его в настройках';
+    if (e && e.status === 403 && /rate/i.test(m)) return 'Слишком много обращений к серверу. Подождите минуту';
+    if (e && (e.status === 404 || e.status === 422)) return 'Не найдено хранилище данных — проверьте настройки синхронизации';
+    if (e && e.status === 409) return 'Данные изменились на другом устройстве — обновите ещё раз';
     return 'Не удалось связаться с облаком';
   }
 
@@ -1639,7 +1641,6 @@ window.PLANNER_CONFIG = {
     return out;
   }
 
-  /* Примеры из первого запуска не переносим в облако, если там уже есть настоящие данные */
   function stripDemo(state) {
     const s = clone(state);
     Store.COLLECTIONS.forEach((k) => { s[k] = (s[k] || []).filter((e) => !e.demo); });
@@ -1648,197 +1649,157 @@ window.PLANNER_CONFIG = {
 
   /* ---------- Синхронизация ---------- */
   const Sync = {
-    session: null,   // { access_token, refresh_token, expires_at, user: { id, email } }
-    base: null,      // последнее состояние облака, которое видело это устройство
-    status: 'off',   // off | anonymous | syncing | synced | offline | error
+    base: null,          // последнее состояние облака, которое видело это устройство
+    status: 'off',       // off | anonymous | syncing | synced | offline | error
     message: '',
     lastSyncAt: null,
     _ui: [], _pushTimer: null, _busy: false, _again: false, _applying: false,
 
     init() {
-      this.session = lsGet(SESSION_KEY);
-      this.base = lsGet(BASE_KEY);
-      this.status = !this.configured() ? 'off' : this.session ? 'synced' : 'anonymous';
+      this.base = lsGet(KEY_BASE);
+      this.status = this.configured() ? 'anonymous' : 'off';
       Store.subscribe(() => { if (!this._applying) this.schedulePush(); });
-      Store.onReset(() => this.schedulePush(0));   // base не меняем: тогда записи из облака считаются удалёнными здесь
-      window.addEventListener('online', () => { if (this.loggedIn()) this.run(); else this.render(); });
-      window.addEventListener('offline', () => { if (this.loggedIn()) this.setStatus('offline'); });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && this.loggedIn()) this.run(); });
-      setInterval(() => { if (this.loggedIn() && !document.hidden) this.run(); }, POLL_MS);
+      Store.onReset(() => this.schedulePush(0));
+      window.addEventListener('online', () => { if (this.configured()) this.run(); else this.render(); });
+      window.addEventListener('offline', () => { if (this.configured()) this.setStatus('offline'); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && this.configured()) this.run(); });
+      setInterval(() => { if (this.configured() && !document.hidden) this.run(); }, POLL_MS);
       this.render();
-      if (this.session) this.run();
+      if (this.configured()) this.run();
     },
 
-    configured() { const c = config(); return !!(c.url && c.key); },
-    loggedIn() { return !!(this.session && this.session.access_token && this.session.user); },
+    /* --- доступ --- */
+    configured() { return !!this.token(); },
+    token() { return lsGet(KEY_TOKEN) || ''; },
+    saveToken(t) { lsSet(KEY_TOKEN, String(t || '').trim()); this.base = null; lsDel(KEY_BASE); this.setStatus(this.configured() ? 'anonymous' : 'off'); if (this.configured()) this.run(); },
+    clearToken() { lsDel(KEY_TOKEN); lsDel(KEY_BASE); this.base = null; this.lastSyncAt = null; this.setStatus('off'); },
+    repo() { return (window.PLANNER_CONFIG && PLANNER_CONFIG.dataRepo) || 'mrhard490/planer-data'; },
+    loggedIn() { return this.configured(); },
     subscribe(fn) { this._ui.push(fn); },
     setStatus(s, msg) { this.status = s; this.message = msg || ''; this.render(); },
     render() { this._ui.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); },
 
-    /* --- запросы к облаку --- */
+    /* --- запросы к GitHub --- */
     async request(path, opts) {
       const o = opts || {};
-      const c = config();
-      const headers = Object.assign({ apikey: c.key, 'Content-Type': 'application/json' }, o.headers || {});
+      const headers = Object.assign({ 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, o.headers || {});
       if (o.auth !== false) {
-        if (!this.loggedIn()) throw new SyncError('not logged in', 401);
-        await this.ensureToken();
-        headers.Authorization = 'Bearer ' + this.session.access_token;
+        if (!this.configured()) throw new SyncError('no token', 401);
+        headers.Authorization = 'Bearer ' + this.token();
       }
+      if (o.body) headers['Content-Type'] = 'application/json';
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15000);
       let res;
       try {
-        res = await fetch(c.url + path, { method: o.method || 'GET', headers, body: o.body ? JSON.stringify(o.body) : undefined, signal: ctrl.signal });
+        res = await fetch(API + path, { method: o.method || 'GET', headers, body: o.body ? JSON.stringify(o.body) : undefined, signal: ctrl.signal, cache: 'no-store' });
       } catch (e) {
         throw new SyncError('network', 0);
       } finally {
         clearTimeout(timer);
       }
-      if (res.status === 401 && o.auth !== false && o.retry !== false) {
-        if (await this.refreshToken()) return this.request(path, Object.assign({}, o, { retry: false }));
-        this.dropSession('Сессия истекла — войдите снова');
-      }
       const text = await res.text();
       let data = null;
       try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-      if (!res.ok) throw new SyncError((data && (data.error_description || data.msg || data.error || data.message)) || ('HTTP ' + res.status), res.status);
+      if (!res.ok) throw new SyncError((data && (data.message || data.error)) || ('HTTP ' + res.status), res.status);
       return data;
-    },
-
-    async ensureToken() {
-      const exp = (this.session.expires_at || 0) * 1000;
-      if (exp - Date.now() < 60000) await this.refreshToken();
-    },
-    async refreshToken() {
-      try {
-        const data = await this.request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: this.session.refresh_token } });
-        this.setSession(data);
-        return true;
-      } catch (e) { return false; }
-    },
-    setSession(data) {
-      this.session = {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + (data.expires_in || 3600)),
-        user: { id: data.user && data.user.id, email: data.user && data.user.email },
-      };
-      lsSet(SESSION_KEY, this.session);
-    },
-    dropSession(msg) {
-      this.session = null;
-      lsDel(SESSION_KEY);
-      this.setStatus(this.configured() ? 'anonymous' : 'off', msg);
-    },
-
-    /* --- вход и регистрация --- */
-    async login(email, password) {
-      try {
-        const data = await this.request('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email, password } });
-        this.setSession(data);
-        await this.run();
-        return { ok: true };
-      } catch (e) { return { ok: false, message: describe(e) }; }
-    },
-    async signup(email, password) {
-      try {
-        const data = await this.request('/auth/v1/signup', { method: 'POST', auth: false, body: { email, password } });
-        if (!data || !data.access_token) {
-          return { ok: false, message: 'Письмо для подтверждения отправлено на ' + email + '. Откройте его, перейдите по ссылке и войдите.' };
-        }
-        this.setSession(data);
-        await this.run();
-        return { ok: true };
-      } catch (e) { return { ok: false, message: describe(e) }; }
-    },
-    async logout() {
-      try { await this.request('/auth/v1/logout', { method: 'POST', body: {} }); } catch (e) { /* ignore */ }
-      this.session = null;
-      lsDel(SESSION_KEY);
-      lsDel(BASE_KEY);
-      this.base = null;
-      this.lastSyncAt = null;
-      this.setStatus(this.configured() ? 'anonymous' : 'off');
     },
 
     /* --- автоматическая синхронизация --- */
     schedulePush(delay) {
-      if (!this.loggedIn()) return;
+      if (!this.configured()) return;
       clearTimeout(this._pushTimer);
       this._pushTimer = setTimeout(() => this.run(), delay == null ? 1500 : delay);
     },
 
     async run() {
-      if (!this.loggedIn()) return;
+      if (!this.configured()) return;
       if (this._busy) { this._again = true; return; }
       if (!online()) { this.setStatus('offline'); return; }
       this._busy = true;
       this.setStatus('syncing');
       try {
-        const rows = await this.request('/rest/v1/planner_state?select=data&limit=1');
-        const remote = rows && rows[0] ? rows[0].data : null;
+        const pulled = await this.pull();
         let state = Store.state;
-        if (remote && canonical(remote) !== canonical(this.base)) {
+        if (pulled && pulled.data && canonical(pulled.data) !== canonical(this.base)) {
           const local = clone(state);
-          const merged = this.base ? merge(this.base, local, remote) : merge(null, stripDemo(local), remote);
+          const merged = this.base ? merge(this.base, local, pulled.data) : merge(null, stripDemo(local), pulled.data);
           if (canonical(merged) !== canonical(state)) {
             this._applying = true;
             try { Store.replace(merged); } finally { this._applying = false; }
             state = Store.state;
           }
         }
-        this.base = clone(state);
-        lsSet(BASE_KEY, this.base);
-        await this.pushState(state);
+        const finalState = await this.push(state, pulled ? pulled.sha : null);
+        this.base = clone(finalState);
+        lsSet(KEY_BASE, this.base);
         this.lastSyncAt = Date.now();
         this.setStatus('synced');
       } catch (e) {
-        if (e && e.status === 401) this.dropSession('Сессия истекла — войдите снова');
+        if (e && e.status === 401) this.setStatus('anonymous', describe(e));
         else if (e && e.status === 0) this.setStatus('offline');
-        else this.setStatus('error', describe(e));
+        else this.setStatus('error', describe(e) + (e && e.status ? ' (код ' + e.status + ')' : ''));
       } finally {
         this._busy = false;
-        if (this._again) { this._again = false; this.schedulePush(1000); }
+        if (this._again) { this._again = false; this.schedulePush(1500); }
       }
     },
 
-    async pushState(state) {
-      await this.request('/rest/v1/planner_state?on_conflict=user_id', {
-        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { user_id: this.session.user.id, data: clone(state), updated_at: new Date().toISOString() },
-      });
-      await this.maybeSnapshot(state);
+    /** Текущий файл данных: { data, sha } или null, если файла ещё нет */
+    async pull() {
+      const repo = this.repo();
+      try {
+        const file = await this.request('/repos/' + repo + '/contents/planer-data.json?ref=main');
+        const data = JSON.parse(b64decode(file.content || ''));
+        return { data, sha: file.sha };
+      } catch (e) {
+        if (e && (e.status === 404 || e.status === 422)) return null;   // файла ещё нет
+        throw e;
+      }
     },
 
-    /* --- копии в облаке --- */
-    async maybeSnapshot(state) {
-      const key = SNAP_KEY + ':' + this.session.user.id;
-      const last = lsGet(key);
-      if (last && Date.now() - last < SNAPSHOT_EVERY_MS) return;
-      await this.request('/rest/v1/planner_snapshots', {
-        method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: { user_id: this.session.user.id, data: clone(state) },
-      });
-      lsSet(key, Date.now());
-      const until = new Date(Date.now() - SNAPSHOT_KEEP_DAYS * 86400000).toISOString();
+    /** Отправка данных. Возвращает состояние, которое реально записано в облако. */
+    async push(state, sha) {
+      const repo = this.repo();
+      const message = 'sync ' + new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const put = (st, fileSha) => {
+        const body = { message, content: b64encode(JSON.stringify(st)), branch: 'main' };
+        if (fileSha) body.sha = fileSha;
+        return this.request('/repos/' + repo + '/contents/planer-data.json', { method: 'PUT', body });
+      };
       try {
-        await this.request('/rest/v1/planner_snapshots?user_id=eq.' + encodeURIComponent(this.session.user.id) + '&created_at=lt.' + until, {
-          method: 'DELETE', headers: { Prefer: 'return=minimal' },
-        });
-      } catch (e) { /* очистка старых копий не критична */ }
+        await put(state, sha);
+        return state;
+      } catch (e) {
+        // файл изменился на другом устройстве — перечитываем, объединяем и повторяем один раз
+        if (e && (e.status === 409 || e.status === 422)) {
+          const again = await this.pull();
+          const merged = merge(this.base, clone(Store.state), again ? again.data : {});
+          this._applying = true;
+          try { Store.replace(merged); } finally { this._applying = false; }
+          const mergedState = clone(Store.state);
+          await put(mergedState, again ? again.sha : null);
+          return mergedState;
+        }
+        throw e;
+      }
     },
-    listSnapshots() { return this.request('/rest/v1/planner_snapshots?select=id,created_at&order=created_at.desc&limit=30'); },
-    async restoreSnapshot(id) {
-      const rows = await this.request('/rest/v1/planner_snapshots?select=data&id=eq.' + encodeURIComponent(id));
-      if (!rows || !rows[0]) throw new Error('Копия не найдена');
+
+    /* --- копии данных: история файлов в git --- */
+    async listSnapshots() {
+      const repo = this.repo();
+      const commits = await this.request('/repos/' + repo + '/commits?path=planer-data.json&per_page=30');
+      return (commits || []).map((c) => ({ id: c.sha, created_at: c.commit && c.commit.author && c.commit.author.date }));
+    },
+    async restoreSnapshot(sha) {
+      const repo = this.repo();
+      const file = await this.request('/repos/' + repo + '/contents/planer-data.json?ref=' + encodeURIComponent(sha));
+      const data = JSON.parse(b64decode(file.content || ''));
       this._applying = true;
-      try { Store.replace(rows[0].data); } finally { this._applying = false; }
+      try { Store.replace(data); } finally { this._applying = false; }
       this.base = clone(Store.state);
-      lsSet(BASE_KEY, this.base);
-      await this.pushState(this.base);
-      this.lastSyncAt = Date.now();
-      this.setStatus('synced');
+      lsSet(KEY_BASE, this.base);
+      await this.run();
     },
   };
 
@@ -1846,8 +1807,8 @@ window.PLANNER_CONFIG = {
   function statusInfo() {
     const time = Sync.lastSyncAt ? ' в ' + D.fmtTime(new Date(Sync.lastSyncAt)) : '';
     switch (Sync.status) {
-      case 'off': return { icon: 'cloudOff', cls: 'off', text: 'Облако не подключено', title: 'Облако не подключено' };
-      case 'anonymous': return { icon: 'cloud', cls: 'anon', text: 'Данные хранятся только на этом устройстве', title: 'Войти в облако' };
+      case 'off': return { icon: 'cloudOff', cls: 'off', text: 'Синхронизация не настроена', title: 'Синхронизация не настроена' };
+      case 'anonymous': return { icon: 'cloud', cls: 'anon', text: Sync.message || 'Данные хранятся на этом устройстве', title: 'Синхронизация' };
       case 'syncing': return { icon: 'cloud', cls: 'busy', text: 'Синхронизация…', title: 'Синхронизация…' };
       case 'offline': return { icon: 'cloudAlert', cls: 'warn', text: 'Нет интернета — изменения сохранены на устройстве и уйдут в облако позже', title: 'Нет интернета' };
       case 'error': return { icon: 'cloudAlert', cls: 'warn', text: 'Ошибка синхронизации: ' + Sync.message, title: 'Ошибка синхронизации' };
@@ -1868,89 +1829,48 @@ window.PLANNER_CONFIG = {
     if (!box) return;
     box.innerHTML = '';
     box.append(h('div', { class: 'cloud-status ' + info.cls }, h('span', { class: 'cloud-dot' }), h('span', null, info.text)));
-    if (Sync.loggedIn()) {
-      box.append(h('div', { class: 'cloud-email', title: 'Почта для входа' }, Sync.session.user.email || ''),
+    if (Sync.configured()) {
+      box.append(h('div', { class: 'cloud-email', title: 'Хранилище данных' }, 'GitHub · ' + Sync.repo().split('/')[1]),
         h('div', { class: 'cloud-actions' },
           h('button', { type: 'button', class: 'ghost', onclick: () => HistoryModal.open() }, icon('history', 14), 'Копии'),
-          h('button', { type: 'button', class: 'ghost', onclick: () => Sync.logout() }, icon('logout', 14), 'Выйти')));
-    } else if (Sync.configured()) {
-      box.append(h('div', { class: 'cloud-actions' }, h('button', { type: 'button', class: 'primary wide', onclick: () => AccountModal.open() }, icon('cloud', 16), 'Войти в облако')));
+          h('button', { type: 'button', class: 'ghost', onclick: () => AccountModal.open() }, icon('cloud', 14), 'Настройки')));
+    } else {
+      box.append(h('div', { class: 'cloud-actions' }, h('button', { type: 'button', class: 'primary wide', onclick: () => AccountModal.open() }, icon('cloud', 16), 'Настроить синхронизацию')));
     }
   }
 
-  /* ---------- Окно входа ---------- */
+  /* ---------- Настройки синхронизации ---------- */
   const AccountModal = {
-    tab: 'login', email: '',
     open() {
       const box = h('div', { class: 'modal modal-narrow' });
       Modal.open(box, { autofocus: false });
       const draw = () => {
         box.innerHTML = '';
         const close = h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'));
-        if (!Sync.configured()) {
-          box.append(h('div', { class: 'modal-head' }, h('b', null, 'Облако не подключено'), close),
-            h('p', { class: 'modal-text' }, 'Чтобы данные были одинаковыми на всех устройствах, нужно один раз указать адрес хранилища и ключ. Их выдают при настройке облачного аккаунта.'),
-            this.configFields(draw));
-          return;
-        }
-        if (Sync.loggedIn()) {
-          const info = statusInfo();
-          box.append(h('div', { class: 'modal-head' }, h('b', null, 'Мой аккаунт'), close),
-            h('p', { class: 'modal-text' }, h('b', null, Sync.session.user.email || '')),
-            h('p', { class: 'stat', style: { marginBottom: '12px' } }, info.text),
-            h('div', { class: 'modal-actions' },
-              h('button', { type: 'button', class: 'ghost', onclick: async () => { await Sync.run(); draw(); } }, icon('refresh', 14), 'Синхронизировать'),
-              h('span', { class: 'spacer' }),
-              h('button', { type: 'button', class: 'ghost', onclick: () => HistoryModal.open() }, icon('history', 14), 'Копии'),
-              h('button', { type: 'button', class: 'danger', onclick: async () => { await Sync.logout(); Modal.close(); toast('Вы вышли: данные остаются на этом устройстве'); } }, icon('logout', 14), 'Выйти')));
-          return;
-        }
-        const isSignup = this.tab === 'signup';
-        const email = h('input', { type: 'email', placeholder: 'Почта', required: true, autocomplete: 'email', value: this.email, oninput: (e) => { this.email = e.target.value; } });
-        const password = h('input', { type: 'password', placeholder: 'Пароль — не короче 6 символов', required: true, minlength: 6, autocomplete: isSignup ? 'new-password' : 'current-password' });
-        const error = h('p', { class: 'form-error hidden', role: 'alert' });
-        const submit = h('button', { type: 'submit', class: 'primary wide' }, isSignup ? 'Создать аккаунт' : 'Войти');
-        const form = h('form', { onsubmit: async (e) => {
+        const info = statusInfo();
+        const tokenInput = h('input', { type: 'password', placeholder: 'Ключ синхронизации', value: Sync.token(), autocomplete: 'off' });
+        const toggle = h('button', { type: 'button', class: 'ghost', onclick: () => {
+          tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
+          toggle.textContent = tokenInput.type === 'password' ? 'Показать' : 'Скрыть';
+        } }, 'Показать');
+        const form = h('form', { onsubmit: (e) => {
           e.preventDefault();
-          submit.disabled = true;
-          error.classList.add('hidden');
-          const res = isSignup ? await Sync.signup(email.value.trim(), password.value) : await Sync.login(email.value.trim(), password.value);
-          if (res.ok) { Modal.close(); toast('Данные синхронизированы с облаком'); return; }
-          submit.disabled = false;
-          error.textContent = res.message;
-          error.classList.remove('hidden');
+          Sync.saveToken(tokenInput.value);
+          if (Sync.configured()) { toast('Ключ сохранён — начинаю синхронизацию'); draw(); }
+          else { toast('Введите ключ синхронизации'); draw(); }
         } },
-          h('div', { class: 'modal-head' }, h('b', null, 'Синхронизация с облаком'), close),
-          h('p', { class: 'modal-text' }, 'Войдите на каждом устройстве с одной и той же почтой и паролем — задачи, события и привычки будут одинаковыми везде.'),
-          h('div', { class: 'segmented tabs' },
-            h('button', { type: 'button', class: !isSignup ? 'active' : '', onclick: () => { this.tab = 'login'; draw(); } }, 'Вход'),
-            h('button', { type: 'button', class: isSignup ? 'active' : '', onclick: () => { this.tab = 'signup'; draw(); } }, 'Регистрация')),
-          h('label', { class: 'field' }, 'Почта', email),
-          h('label', { class: 'field' }, 'Пароль', password),
-          error,
-          h('div', { class: 'modal-actions' }, submit));
+          h('div', { class: 'modal-head' }, h('b', null, 'Синхронизация'), close),
+          h('p', { class: 'modal-text' }, 'Данные планера хранятся в вашем закрытом хранилище на GitHub. Ключ нужен один раз на каждом устройстве — в код сайта он не попадает.'),
+          h('p', { class: 'stat', style: { marginBottom: '12px' } }, info.text),
+          h('label', { class: 'field' }, 'Ключ синхронизации', h('div', { class: 'field-row' }, tokenInput, toggle)),
+          h('div', { class: 'modal-actions' },
+            Sync.configured() ? h('button', { type: 'button', class: 'danger', onclick: () => { Sync.clearToken(); Modal.close(); toast('Синхронизация отключена'); } }, 'Отключить') : null,
+            h('span', { class: 'spacer' }),
+            Sync.configured() ? h('button', { type: 'button', class: 'ghost', onclick: () => HistoryModal.open() }, icon('history', 14), 'Копии') : null,
+            h('button', { type: 'submit', class: 'primary' }, 'Сохранить')));
         box.append(form);
-        setTimeout(() => email.focus(), 30);
-        box.append(h('details', { class: 'manual-config' }, h('summary', null, 'Настроить подключение вручную'), this.configFields(draw)));
       };
       draw();
-    },
-    configFields(afterSave) {
-      const c = config();
-      const url = h('input', { type: 'text', placeholder: 'Адрес проекта, например https://abcd.supabase.co', value: c.url });
-      const key = h('input', { type: 'text', placeholder: 'Публичный ключ (anon key)', value: c.key });
-      const form = h('form', { class: 'config-form', onsubmit: (e) => {
-        e.preventDefault();
-        lsSet(CFG_KEY, { supabaseUrl: url.value.trim(), supabaseAnonKey: key.value.trim() });
-        Sync.setStatus(Sync.configured() ? (Sync.loggedIn() ? 'synced' : 'anonymous') : 'off');
-        if (Sync.loggedIn()) Sync.run();
-        if (afterSave) afterSave();
-        toast(Sync.configured() ? 'Подключение сохранено' : 'Заполните адрес и ключ');
-      } },
-        h('label', { class: 'field' }, 'Адрес проекта', url),
-        h('label', { class: 'field' }, 'Публичный ключ', key),
-        h('div', { class: 'modal-actions' }, h('button', { type: 'submit', class: 'primary' }, 'Сохранить')));
-      return form;
     },
   };
 
@@ -1961,13 +1881,13 @@ window.PLANNER_CONFIG = {
       const list = h('div', { class: 'history-list' }, h('p', { class: 'stat' }, 'Загрузка…'));
       box.append(
         h('div', { class: 'modal-head' }, h('b', null, 'Копии данных'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
-        h('p', { class: 'modal-text' }, 'Планер раз в день сохраняет копию в облако и хранит последние 30 дней. Восстановление заменит данные на всех устройствах.'),
+        h('p', { class: 'modal-text' }, 'Каждое сохранение создаёт копию. Можно вернуться к любой из них — на всех устройствах.'),
         list);
       Modal.open(box, { autofocus: false });
       try {
         const rows = await Sync.listSnapshots();
         list.innerHTML = '';
-        if (!rows.length) list.append(h('p', { class: 'stat' }, 'Копий пока нет. Первая появится после дня использования.'));
+        if (!rows.length) list.append(h('p', { class: 'stat' }, 'Копий пока нет. Первая появится после первого сохранения.'));
         rows.forEach((r) => {
           const d = new Date(r.created_at);
           const btn = h('button', { type: 'button', class: 'ghost sm' }, 'Восстановить');
