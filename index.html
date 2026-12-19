@@ -316,22 +316,118 @@ select option { background: var(--bg-2); color: var(--text); }
 .history-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); }
 .ghost.sm { padding: 5px 10px; font-size: 13px; }
 
+/* ================= Новые разделы ================= */
+.wave { display: inline-block; margin-left: 6px; }
+.home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
+.home-actions { display: flex; gap: 8px; }
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.stat-card b { font-size: 22px; line-height: 1.1; display: block; }
+.stat-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.06); }
+.home-event, .home-task, .archive-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.home-event:last-child, .home-task:last-child, .archive-row:last-child { border-bottom: 0; }
+.home-time { font-weight: 700; font-size: 13px; width: 46px; flex: none; }
+.home-line { width: 3px; height: 34px; border-radius: 3px; flex: none; }
+.home-info { flex: 1; min-width: 0; cursor: pointer; }
+.home-info b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-task input { flex: none; }
+.home-habits { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-habit { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); }
+.home-habit.on { border-color: var(--accent); background: var(--accent-soft); }
+
+/* графики */
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 8px; }
+.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+.chart-bar { width: 100%; max-width: 26px; border-radius: 5px 5px 3px 3px; min-height: 3px; transition: height .3s; }
+.chart-label { font-size: 10px; color: var(--dim); }
+
+/* тепловая карта */
+.heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 6px; }
+.heat-col { display: flex; flex-direction: column; gap: 3px; }
+.heat-cell { width: 14px; height: 14px; border-radius: 4px; background: var(--panel-2); flex: none; }
+.heat-cell.today { outline: 2px solid var(--accent); }
+.heat-legend { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+
+/* карта целей */
+.goals-tree { display: flex; flex-direction: column; gap: 8px; }
+.goal-node { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.goal-node.level-1, .goal-node.level-2, .goal-node.level-3 { background: rgba(255,255,255,.02); }
+.goal-row { display: flex; align-items: center; gap: 9px; padding: 4px 0; }
+.goal-toggle { width: 22px; height: 22px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.goal-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.goal-title { flex: 1; min-width: 0; font-weight: 500; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal-node.done .goal-title { text-decoration: line-through; color: var(--muted); }
+.goal-progress { display: flex; align-items: center; gap: 8px; flex: none; }
+.goal-bar { width: 90px; height: 7px; border-radius: 5px; background: var(--panel-2); overflow: hidden; display: block; }
+.goal-fill { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.goal-children { margin: 6px 0 2px 18px; padding-left: 12px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 6px; }
+
+/* архив и лента */
+.feed-day { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 14px 0 6px; }
+.feed-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.feed-icon { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+
+/* пространства */
+.space-box { }
+.space-btn { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); }
+.space-btn:hover { background: rgba(255,255,255,.07); }
+.space-name { flex: 1; text-align: left; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-badge { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+.space-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.space-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); text-align: left; }
+.space-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.space-item.edit { cursor: default; }
+.space-item input[type=text] { flex: 1; padding: 5px 8px; }
+.space-item span:not(.space-badge) { flex: 1; }
+
+/* меню «Ещё» */
+.more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.more-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); font-size: 13px; }
+.more-item.active { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ================= Светлая тема ================= */
+[data-theme="light"] {
+  --bg: #f2f3fa; --bg-2: #ffffff; --panel: #ffffff; --panel-2: #eceef8;
+  --line: rgba(30,30,80,.10); --line-2: rgba(30,30,80,.18);
+  --text: #1c1c33; --muted: #5c5b7a; --dim: #8a89a8;
+}
+[data-theme="light"] body { background: radial-gradient(1100px 520px at 85% -10%, rgba(124,108,244,.14), transparent 60%), var(--bg); }
+[data-theme="light"] .sidebar { background: linear-gradient(180deg, #fbfbff, #eceefb); }
+[data-theme="light"] .topbar { background: rgba(242,243,250,.88); }
+[data-theme="light"] .bottom-nav { background: rgba(255,255,255,.94); }
+[data-theme="light"] .modal { background: linear-gradient(180deg, #ffffff, #f6f7fd); }
+[data-theme="light"] input[type=text], [data-theme="light"] input[type=search], [data-theme="light"] input[type=email], [data-theme="light"] input[type=password], [data-theme="light"] input[type=number], [data-theme="light"] input[type=date], [data-theme="light"] input[type=time], [data-theme="light"] select, [data-theme="light"] textarea { background: var(--bg-2); }
+[data-theme="light"] .stat-icon, [data-theme="light"] .home-habit, [data-theme="light"] .space-item, [data-theme="light"] .more-item { background: rgba(30,30,80,.04); }
+[data-theme="light"] .heat-cell { background: var(--panel-2); }
+[data-theme="light"] .card, [data-theme="light"] .col, [data-theme="light"] .goal-node { background: var(--panel); }
+[data-theme="light"] .primary { color: #fff; }
+
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar">
     <div class="brand"><div class="logo">✦</div><div><b>Мой планер</b><small>Ваш личный помощник</small></div></div>
+    <div class="space-box" id="spaceBox"></div>
     <nav class="nav">
-      <button class="nav-item" data-view="board" data-icon="board">Доска</button>
+      <button class="nav-item" data-view="home" data-icon="board">Главная</button>
+      <button class="nav-item" data-view="feed" data-icon="history">Лента</button>
+      <button class="nav-item" data-view="analytics" data-icon="budget">Аналитика</button>
+      <button class="nav-item" data-view="archive" data-icon="task">Архив</button>
+      <p class="nav-title">Целеполагание</p>
+      <button class="nav-item" data-view="goals" data-icon="board">Карта целей</button>
+      <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
+      <button class="nav-item" data-view="budget" data-icon="clock">Бюджет времени</button>
+      <p class="nav-title">Исполнение</p>
       <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
-      <button class="nav-item" data-view="budget" data-icon="budget">Бюджет времени</button>
       <button class="nav-item" data-view="habits" data-icon="habits">Привычки</button>
     </nav>
     <div class="sidebar-foot">
       <p class="nav-title">Данные</p>
       <button id="exportBtn" class="ghost" data-icon="download">Экспорт</button>
       <label class="ghost file" data-icon="upload">Импорт<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      <button id="themeBtn" class="ghost" data-icon="budget">Оформление</button>
+      <button id="spacesBtn" class="ghost" data-icon="board">Пространства</button>
       <button id="resetBtn" class="ghost danger-text" data-icon="trash">Очистить данные</button>
       <div class="cloud-box" id="cloudBox"></div>
     </div>
@@ -339,7 +435,7 @@ select option { background: var(--bg-2); color: var(--text); }
 
   <main class="main">
     <header class="topbar">
-      <div class="top-title" id="viewTitle">Доска</div>
+      <div class="top-title" id="viewTitle">Главная</div>
       <div class="top-actions">
         <button id="syncBtn" class="icon-btn sync-btn" type="button" title="Облако"></button>
         <span class="pill" id="todayLabel"></span>
@@ -347,18 +443,23 @@ select option { background: var(--bg-2); color: var(--text); }
       </div>
     </header>
 
+    <section id="view-home" class="view"></section>
+    <section id="view-feed" class="view"></section>
+    <section id="view-analytics" class="view"></section>
+    <section id="view-archive" class="view"></section>
+    <section id="view-goals" class="view"></section>
     <section id="view-board" class="view"></section>
-    <section id="view-calendar" class="view"></section>
     <section id="view-budget" class="view"></section>
+    <section id="view-calendar" class="view"></section>
     <section id="view-habits" class="view"></section>
   </main>
 </div>
 
 <nav class="bottom-nav">
-  <button data-view="board" data-icon="board">Доска</button>
+  <button data-view="home" data-icon="board">Главная</button>
+  <button data-view="board" data-icon="task">Доска</button>
   <button data-view="calendar" data-icon="calendar">Календарь</button>
-  <button data-view="budget" data-icon="budget">Бюджет</button>
-  <button data-view="habits" data-icon="habits">Привычки</button>
+  <button id="moreBtn" data-icon="more">Ещё</button>
   <button id="addBottom" class="fab" title="Добавить">+</button>
 </nav>
 
@@ -439,6 +540,7 @@ window.PLANNER_CONFIG = {
     cloudCheck: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M9 14l2 2 4-4"/>',
     cloudAlert: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M12 11v3M12 17h.01"/>',
     history: '<path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/>',
+    more: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
     refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.5 15"/>',
   };
@@ -568,7 +670,7 @@ window.PLANNER_CONFIG = {
   const { D } = UI;
 
   const KEY = 'moy-planner.v1';
-  const COLLECTIONS = ['tasks', 'events', 'projects', 'habits', 'spheres'];
+  const COLLECTIONS = ['tasks', 'events', 'projects', 'habits', 'spheres', 'goals', 'spaces'];
   const uid = () => (window.crypto && typeof crypto.randomUUID === 'function')
     ? crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -619,8 +721,13 @@ window.PLANNER_CONFIG = {
     return {
       v: 1,
       demo: true,
-      settings: { fixed: clone(FIXED), projectBudget: 42, updatedAt: created },
+      settings: { fixed: clone(FIXED), projectBudget: 42, theme: 'dark', accent: '#7c6cf4', currentSpace: '', updatedAt: created },
       spheres: clone(SPHERES),
+      spaces: [],
+      goals: [
+        { id: uid(), title: 'Главные цели на квартал', parentId: null, color: '#7c6cf4', spaceId: '', done: false, note: '', demo: true, createdAt: created, updatedAt: created },
+        { id: uid(), title: 'Вести планер каждый день', parentId: null, color: '#6ee787', spaceId: '', done: false, note: '', demo: true, createdAt: created, updatedAt: created },
+      ],
       projects: [
         { id: 'p-personal', name: 'Личное', color: '#b388ff', hours: 6, demo: true, updatedAt: created },
         { id: 'p-growth', name: 'Развитие', color: '#6ee787', hours: 8, demo: true, updatedAt: created },
@@ -660,6 +767,7 @@ window.PLANNER_CONFIG = {
     }
     s.tasks.forEach((t) => { if (!Array.isArray(t.sub)) t.sub = []; });
     s.habits.forEach((hb) => { if (!hb.log || typeof hb.log !== 'object') hb.log = {}; });
+    s.goals.forEach((g) => { if (!('done' in g)) g.done = false; });
     return s;
   }
 
@@ -759,6 +867,67 @@ window.PLANNER_CONFIG = {
   window.Store = Store;
   window.uid = uid;
   window.nowISO = nowISO;
+})();
+
+</script>
+<script>
+/* Темы оформления: тёмная и светлая, цвет акцента. */
+(function () {
+  'use strict';
+  const { h, icon, Modal, toast, hexToRgb } = UI;
+
+  const ACCENTS = [
+    { name: 'Сирень', color: '#7c6cf4' },
+    { name: 'Океан', color: '#4aa8ff' },
+    { name: 'Мята', color: '#22c6a8' },
+    { name: 'Изумруд', color: '#34c77b' },
+    { name: 'Янтарь', color: '#e0a72e' },
+    { name: 'Роза', color: '#e5518d' },
+    { name: 'Коралл', color: '#f2545b' },
+    { name: 'Лаванда', color: '#9d7bff' },
+  ];
+
+  const Theme = {
+    apply() {
+      const s = Store.state.settings;
+      const accent = s.accent || '#7c6cf4';
+      const rgb = hexToRgb(accent);
+      const root = document.documentElement;
+      root.dataset.theme = s.theme === 'light' ? 'light' : 'dark';
+      root.style.setProperty('--accent', accent);
+      root.style.setProperty('--accent-soft', 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.22)');
+      root.style.setProperty('--accent-strong', 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.45)');
+    },
+    set(patch) {
+      Object.assign(Store.state.settings, patch);
+      Store.commit();
+      this.apply();
+    },
+    open() {
+      const box = h('div', { class: 'modal modal-narrow' });
+      const draw = () => {
+        box.innerHTML = '';
+        const s = Store.state.settings;
+        box.append(
+          h('div', { class: 'modal-head' }, h('b', null, 'Оформление'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+          h('div', { class: 'field' }, 'Тема',
+            h('div', { class: 'chips' },
+              h('button', { type: 'button', class: 'chip' + (s.theme !== 'light' ? ' active' : ''), onclick: () => { this.set({ theme: 'dark' }); draw(); } }, '🌙 Тёмная'),
+              h('button', { type: 'button', class: 'chip' + (s.theme === 'light' ? ' active' : ''), onclick: () => { this.set({ theme: 'light' }); draw(); } }, '☀️ Светлая'))),
+          h('div', { class: 'field' }, 'Цвет акцента',
+            h('div', { class: 'chips' }, ACCENTS.map((a) => h('button', {
+              type: 'button', class: 'chip' + ((s.accent || '#7c6cf4') === a.color ? ' active' : ''),
+              style: (s.accent || '#7c6cf4') === a.color ? { background: a.color, borderColor: a.color, color: '#fff' } : { color: a.color },
+              onclick: () => { this.set({ accent: a.color }); draw(); },
+            }, h('span', { class: 'dot', style: { background: (s.accent || '#7c6cf4') === a.color ? 'rgba(255,255,255,.85)' : a.color } }), a.name)))),
+          h('div', { class: 'modal-actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'primary', onclick: () => Modal.close() }, 'Готово')));
+      };
+      draw();
+      Modal.open(box, { autofocus: false });
+    },
+  };
+
+  window.Theme = Theme;
 })();
 
 </script>
@@ -1558,6 +1727,571 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
+/* Карта целей: дерево целей с прогрессом — сферы, цели и шаги к ним. */
+(function () {
+  'use strict';
+  const { h, icon, D, Modal, toast } = UI;
+
+  function inSpace(item) {
+    const cur = Store.state.settings.currentSpace;
+    return !cur || !item.spaceId || item.spaceId === cur;
+  }
+
+  function progress(goalId, seen) {
+    const s = seen || new Set();
+    if (s.has(goalId)) return { done: 0, total: 0 };
+    s.add(goalId);
+    const kids = Store.state.goals.filter((g) => g.parentId === goalId);
+    if (!kids.length) return { done: 0, total: 0 };
+    let done = 0, total = 0;
+    kids.forEach((k) => {
+      const p = progress(k.id, s);
+      total += 1 + p.total;
+      done += (k.done ? 1 : 0) + p.done;
+    });
+    return { done, total };
+  }
+
+  const Goals = {
+    id: 'goals', title: 'Карта целей', addLabel: 'Цель',
+    section: null, collapsed: {},
+    activate() { Theme.apply(); this.render(); },
+    add() { GoalModal.open(null, null); },
+
+    render() {
+      if (!this.section) return;
+      const s = this.section;
+      s.innerHTML = '';
+      const all = Store.state.goals.filter(inSpace);
+      const roots = all.filter((g) => !g.parentId || !all.some((x) => x.id === g.parentId));
+
+      s.append(h('p', { class: 'page-sub' }, 'Дерево целей: от больших целей к шагам. Прогресс считается по отмеченным шагам.'));
+
+      const tree = h('div', { class: 'goals-tree' });
+      if (!roots.length) {
+        tree.append(h('div', { class: 'panel' }, h('p', { class: 'stat' }, 'Целей пока нет. Добавьте главную цель — а внутри неё шаги, которые к ней ведут.'),
+          h('button', { type: 'button', class: 'primary', style: { marginTop: '10px' }, onclick: () => GoalModal.open(null, null) }, icon('plus', 16), 'Добавить цель')));
+      }
+      roots.forEach((g) => tree.append(this.node(g, all, 0)));
+      s.append(tree);
+    },
+
+    node(goal, all, level) {
+      const kids = all.filter((g) => g.parentId === goal.id);
+      const p = progress(goal.id);
+      const open = !this.collapsed[goal.id];
+      const wrap = h('div', { class: 'goal-node level-' + Math.min(level, 3) + (goal.done ? ' done' : '') });
+      const row = h('div', { class: 'goal-row' },
+        kids.length ? h('button', { type: 'button', class: 'goal-toggle', title: open ? 'Свернуть' : 'Развернуть', onclick: () => { this.collapsed[goal.id] = open; this.render(); } }, icon(open ? 'chevronDown' : 'chevronRight', 14)) : h('span', { class: 'goal-toggle' }),
+        h('input', { type: 'checkbox', checked: !!goal.done, title: 'Цель достигнута', onchange: (e) => { goal.done = e.target.checked; goal.updatedAt = nowISO(); Store.commit(); } }),
+        h('span', { class: 'goal-dot', style: { background: goal.color || 'var(--accent)' } }),
+        h('span', { class: 'goal-title', onclick: () => { this.collapsed[goal.id] = open; this.render(); } }, goal.title),
+        p.total ? h('span', { class: 'goal-progress' }, h('span', { class: 'goal-bar' }, h('span', { class: 'goal-fill', style: { width: (p.done / p.total * 100) + '%' } })), h('span', { class: 'stat' }, p.done + '/' + p.total)) : null,
+        h('button', { type: 'button', class: 'icon-btn sm', title: 'Добавить шаг', onclick: () => GoalModal.open(null, goal.id) }, icon('plus', 14)),
+        h('button', { type: 'button', class: 'icon-btn sm', title: 'Изменить', onclick: () => GoalModal.open(goal, goal.parentId) }, icon('task', 14)));
+      wrap.append(row);
+      if (open && kids.length) {
+        const list = h('div', { class: 'goal-children' });
+        kids.forEach((k) => list.append(this.node(k, all, level + 1)));
+        wrap.append(list);
+      }
+      return wrap;
+    },
+  };
+
+  /* ---------- Карточка цели ---------- */
+  const GoalModal = {
+    open(goal, parentId) {
+      const isNew = !goal;
+      const d = goal ? Object.assign({}, goal) : {
+        id: uid(), title: '', parentId: parentId || null, color: Store.state.settings.accent || '#7c6cf4',
+        spaceId: Store.state.settings.currentSpace || '', done: false, note: '', createdAt: nowISO(), updatedAt: nowISO(),
+      };
+      const title = h('input', { type: 'text', placeholder: 'Название цели или шага', value: d.title, required: true });
+      const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '', oninput: (e) => { d.note = e.target.value; } });
+      const color = h('input', { type: 'color', value: d.color || '#7c6cf4', oninput: (e) => { d.color = e.target.value; } });
+      const parent = h('select', { onchange: (e) => { d.parentId = e.target.value || null; } },
+        h('option', { value: '' }, '— верхний уровень —'),
+        Store.state.goals.filter((g) => g.id !== d.id).map((g) => h('option', { value: g.id, selected: g.id === d.parentId }, g.title)));
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        d.title = title.value.trim();
+        if (!d.title) { toast('Введите название'); return; }
+        d.updatedAt = nowISO();
+        if (isNew) Store.state.goals.push(d); else Object.assign(goal, d);
+        Store.commit(); Modal.close(); toast(isNew ? 'Цель добавлена' : 'Сохранено');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новая цель' : 'Цель'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
+        h('label', { class: 'field' }, 'Название', title),
+        h('div', { class: 'form-grid' },
+          h('label', { class: 'field' }, 'Входит в', parent),
+          h('label', { class: 'field' }, 'Цвет', color)),
+        h('label', { class: 'field' }, 'Заметка', note),
+        h('div', { class: 'modal-actions' },
+          isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
+            const ids = new Set([goal.id]);
+            let grew = true;
+            while (grew) { grew = false; Store.state.goals.forEach((g) => { if (g.parentId && ids.has(g.parentId) && !ids.has(g.id)) { ids.add(g.id); grew = true; } }); }
+            Store.state.goals = Store.state.goals.filter((g) => !ids.has(g.id));
+            Store.commit(); Modal.close(); toast('Цель удалена');
+          } }, icon('trash', 14), 'Удалить'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, isNew ? 'Добавить' : 'Сохранить')));
+      Modal.open(form);
+    },
+  };
+
+  window.Goals = Goals;
+  window.GoalModal = GoalModal;
+})();
+
+</script>
+<script>
+/* Главная: сводка на сегодня — события, задачи, привычки и быстрые действия. */
+(function () {
+  'use strict';
+  const { h, icon, D, toast } = UI;
+
+  function inSpace(item) {
+    const cur = Store.state.settings.currentSpace;
+    return !cur || !item.spaceId || item.spaceId === cur;
+  }
+
+  const Home = {
+    id: 'home', title: 'Главная', addLabel: 'Задача',
+    section: null,
+    activate() { Theme.apply(); this.render(); },
+    add() { TaskModal.open(null, { column: 'today' }); },
+
+    render() {
+      if (!this.section) return;
+      const st = Store.state;
+      const s = this.section;
+      s.innerHTML = '';
+      const today = new Date();
+      const todayKey = D.ymd(today);
+
+      /* приветствие */
+      const hour = today.getHours();
+      const hello = hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер';
+      s.append(h('div', { class: 'home-head' },
+        h('div', null, h('h1', { class: 'page-title' }, hello + '!', h('span', { class: 'wave' }, '👋')),
+          h('p', { class: 'page-sub' }, D.fmtDayLong(today).charAt(0).toUpperCase() + D.fmtDayLong(today).slice(1))),
+        h('div', { class: 'home-actions' },
+          h('button', { type: 'button', class: 'ghost', onclick: () => EventModal.open(null, { start: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 1, 0)), end: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 2, 0)) }) }, icon('plus', 14), 'Событие'),
+          h('button', { type: 'button', class: 'primary', onclick: () => TaskModal.open(null, { column: 'today' }) }, icon('plus', 16), 'Задача'))));
+
+      /* события и задачи на сегодня */
+      const events = st.events.filter((e) => inSpace(e) && D.parse(e.start) && D.ymd(D.parse(e.start)) <= todayKey && D.ymd(D.parse(e.end)) >= todayKey).sort((a, b) => D.parse(a.start) - D.parse(b.start));
+      const tasks = st.tasks.filter((t) => inSpace(t) && !t.done && (t.column === 'today' || t.due === todayKey));
+      const doneWeek = st.tasks.filter((t) => t.done && t.updatedAt && (Date.now() - Date.parse(t.updatedAt)) < 7 * 86400000).length;
+      const habitsToday = st.habits.filter((h2) => inSpace(h2));
+      const habitsDone = habitsToday.filter((h2) => h2.log[todayKey]).length;
+
+      /* карточки-сводки */
+      s.append(h('div', { class: 'stat-cards' },
+        this.stat('Задачи на сегодня', tasks.length, 'task', tasks.length ? 'var(--blue)' : 'var(--muted)'),
+        this.stat('Событий сегодня', events.length, 'calendar', events.length ? 'var(--pink)' : 'var(--muted)'),
+        this.stat('Выполнено за неделю', doneWeek, 'check', 'var(--green)'),
+        this.stat('Привычки сегодня', habitsDone + '/' + habitsToday.length, 'habits', habitsDone === habitsToday.length && habitsToday.length ? 'var(--green)' : 'var(--orange)')));
+
+      /* расписание на сегодня */
+      const sched = h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, icon('calendar', 18), 'Сегодня в расписании'),
+        h('button', { type: 'button', class: 'ghost sm', onclick: () => App.show('calendar') }, 'Весь календарь')));
+      if (!events.length) sched.append(h('p', { class: 'stat' }, 'На сегодня событий нет — можно выдохнуть или запланировать что-то важное.'));
+      events.forEach((ev) => {
+        const sp = Store.sphere(ev.sphereId);
+        const color = ev.color || sp.color;
+        sched.append(h('div', { class: 'home-event', onclick: () => EventModal.open(ev) },
+          h('span', { class: 'home-time' }, D.fmtTime(D.parse(ev.start))),
+          h('span', { class: 'home-line', style: { background: color } }),
+          h('div', { class: 'home-info' }, h('b', null, ev.title), h('div', { class: 'stat' }, sp.name + ' · ' + D.fmtTime(D.parse(ev.start)) + '–' + D.fmtTime(D.parse(ev.end)))),
+          h('span', { class: 'dot', style: { background: color } })));
+      });
+      s.append(sched);
+
+      /* задачи на сегодня */
+      const list = h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, icon('task', 18), 'Задачи на сегодня'),
+        h('button', { type: 'button', class: 'ghost sm', onclick: () => App.show('board') }, 'Вся доска')));
+      if (!tasks.length) list.append(h('p', { class: 'stat' }, 'Задач на сегодня нет. Добавьте первую — или отметьте выполненной то, что уже сделано.'));
+      tasks.forEach((t) => {
+        const p = Store.project(t.projectId);
+        list.append(h('div', { class: 'home-task' },
+          h('input', { type: 'checkbox', checked: false, onchange: (e) => { t.done = e.target.checked; t.column = e.target.checked ? 'done' : t.column; t.updatedAt = nowISO(); Store.commit(); } }),
+          h('div', { class: 'home-info', onclick: () => TaskModal.open(t) }, h('b', null, t.title),
+            p ? h('div', { class: 'stat' }, p.name) : null),
+          t.due && t.due < todayKey ? h('span', { class: 'stat warn' }, 'просрочено') : null));
+      });
+      s.append(list);
+
+      /* привычки */
+      if (habitsToday.length) {
+        const hp = h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, icon('habits', 18), 'Привычки'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => App.show('habits') }, 'Все привычки')));
+        hp.append(h('div', { class: 'home-habits' }, habitsToday.map((hb) => {
+          const on = !!hb.log[todayKey];
+          return h('button', {
+            type: 'button', class: 'home-habit' + (on ? ' on' : ''),
+            onclick: () => { if (hb.log[todayKey]) delete hb.log[todayKey]; else hb.log[todayKey] = true; Store.commit(); },
+          }, h('span', { class: 'dot', style: { background: hb.color } }), hb.name, on ? icon('check', 14) : null);
+        })));
+        s.append(hp);
+      }
+    },
+
+    stat(label, value, ico, color) {
+      return h('div', { class: 'stat-card' },
+        h('div', { class: 'stat-icon', style: { color } }, icon(ico, 18)),
+        h('div', null, h('b', null, String(value)), h('div', { class: 'stat' }, label)));
+    },
+  };
+
+  window.Home = Home;
+})();
+
+</script>
+<script>
+/* Архив: выполненные задачи, прошедшие события и достигнутые цели — с поиском и возвратом. */
+(function () {
+  'use strict';
+  const { h, icon, D, toast } = UI;
+
+  const Archive = {
+    id: 'archive', title: 'Архив', addLabel: 'Задача',
+    section: null, tab: 'tasks', query: '',
+    activate() { Theme.apply(); this.render(); },
+    add() { TaskModal.open(null, { column: 'inbox' }); },
+
+    render() {
+      if (!this.section) return;
+      const st = Store.state;
+      const s = this.section;
+      s.innerHTML = '';
+      const todayKey = D.ymd(new Date());
+      const q = this.query.trim().toLowerCase();
+      const match = (...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+
+      const search = h('input', { type: 'search', class: 'search', placeholder: 'Поиск в архиве…', value: this.query, oninput: (e) => { this.query = e.target.value; this.render(); } });
+      const tabs = h('div', { class: 'segmented' }, [
+        ['tasks', 'Задачи'], ['events', 'События'], ['goals', 'Цели'],
+      ].map(([id, name]) => h('button', { type: 'button', class: this.tab === id ? 'active' : '', onclick: () => { this.tab = id; this.render(); } }, name)));
+      s.append(h('div', { class: 'toolbar' }, tabs, search));
+
+      const body = h('div', {});
+      if (this.tab === 'tasks') {
+        const items = st.tasks.filter((t) => (t.done || t.column === 'done') && match(t.title, (Store.project(t.projectId) || {}).name)).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        if (!items.length) body.append(h('p', { class: 'stat' }, 'Выполненных задач пока нет.'));
+        items.forEach((t) => body.append(this.row(t.title, (Store.project(t.projectId) || {}).name, t.updatedAt, () => {
+          t.done = false; t.column = 'inbox'; t.updatedAt = nowISO(); Store.commit(); toast('Задача возвращена во «Входящие»');
+        }, () => {
+          st.tasks = st.tasks.filter((x) => x.id !== t.id); Store.commit(); toast('Задача удалена навсегда');
+        })));
+      } else if (this.tab === 'events') {
+        const items = st.events.filter((e) => (e.done || (D.parse(e.start) && D.ymd(D.parse(e.start)) < todayKey)) && match(e.title, (Store.sphere(e.sphereId) || {}).name)).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+        if (!items.length) body.append(h('p', { class: 'stat' }, 'Прошедших событий нет.'));
+        items.forEach((e) => body.append(this.row(e.title, (Store.sphere(e.sphereId) || {}).name, e.start, () => {
+          e.done = false; e.updatedAt = nowISO(); Store.commit(); toast('Событие восстановлено');
+        }, () => {
+          st.events = st.events.filter((x) => x.id !== e.id); Store.commit(); toast('Событие удалено');
+        }, D.parse(e.start) ? D.fmtDM(D.parse(e.start)) + ', ' + D.fmtTime(D.parse(e.start)) : '')));
+      } else {
+        const items = st.goals.filter((g) => g.done && match(g.title)).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        if (!items.length) body.append(h('p', { class: 'stat' }, 'Достигнутых целей пока нет.'));
+        items.forEach((g) => body.append(this.row(g.title, 'Цель достигнута', g.updatedAt, () => {
+          g.done = false; g.updatedAt = nowISO(); Store.commit(); toast('Цель возвращена в карту целей');
+        }, () => {
+          st.goals = st.goals.filter((x) => x.id !== g.id); Store.commit(); toast('Цель удалена');
+        })));
+      }
+      s.append(h('div', { class: 'panel' }, body));
+    },
+
+    row(title, subtitle, dateISO, onRestore, onDelete, when) {
+      return h('div', { class: 'archive-row' },
+        h('div', { class: 'home-info' }, h('b', null, title), h('div', { class: 'stat' }, (subtitle || '') + (subtitle && when ? ' · ' : '') + (when || (dateISO ? D.fmtDM(new Date(Date.parse(dateISO) || Date.now())) : '')))),
+        h('button', { type: 'button', class: 'ghost sm', onclick: onRestore }, icon('refresh', 14), 'Вернуть'),
+        h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить навсегда', onclick: onDelete }, icon('trash', 14)));
+    },
+  };
+
+  window.Archive = Archive;
+})();
+
+</script>
+<script>
+/* Лента: хронология того, что происходило в планере — по датам создания и выполнения. */
+(function () {
+  'use strict';
+  const { h, icon, D } = UI;
+
+  const Feed = {
+    id: 'feed', title: 'Лента', addLabel: 'Задача',
+    section: null,
+    activate() { Theme.apply(); this.render(); },
+    add() { TaskModal.open(null, { column: 'today' }); },
+
+    render() {
+      if (!this.section) return;
+      const st = Store.state;
+      const s = this.section;
+      s.innerHTML = '';
+      const cur = st.settings.currentSpace;
+      const inSpace = (x) => !cur || !x.spaceId || x.spaceId === cur;
+
+      const entries = [];
+      st.tasks.filter(inSpace).forEach((t) => {
+        if (t.createdAt) entries.push({ at: t.createdAt, icon: 'plus', color: 'var(--blue)', text: 'Добавлена задача «' + t.title + '»', kind: 'задача' });
+        if (t.done && t.updatedAt) entries.push({ at: t.updatedAt, icon: 'check', color: 'var(--green)', text: 'Выполнена задача «' + t.title + '»', kind: 'задача' });
+      });
+      st.events.filter(inSpace).forEach((e) => {
+        if (e.createdAt) entries.push({ at: e.createdAt, icon: 'calendar', color: 'var(--pink)', text: 'Запланировано событие «' + e.title + '»', kind: 'событие' });
+        if (e.done && e.updatedAt) entries.push({ at: e.updatedAt, icon: 'check', color: 'var(--green)', text: 'Событие состоялось: «' + e.title + '»', kind: 'событие' });
+      });
+      st.goals.filter(inSpace).forEach((g) => {
+        if (g.createdAt) entries.push({ at: g.createdAt, icon: 'budget', color: 'var(--accent)', text: 'Поставлена цель «' + g.title + '»', kind: 'цель' });
+        if (g.done && g.updatedAt) entries.push({ at: g.updatedAt, icon: 'check', color: 'var(--green)', text: 'Цель достигнута: «' + g.title + '»', kind: 'цель' });
+      });
+      st.habits.filter(inSpace).forEach((hb) => {
+        Object.keys(hb.log).forEach((k) => { if (hb.log[k]) entries.push({ at: k + 'T09:00', icon: 'habits', color: hb.color, text: 'Привычка «' + hb.name + '» отмечена', kind: 'привычка', day: k }); });
+      });
+      entries.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+
+      s.append(h('p', { class: 'page-sub' }, 'Что происходило в планере — от новых записей до выполненного.'));
+      const panel = h('div', { class: 'panel' });
+      if (!entries.length) panel.append(h('p', { class: 'stat' }, 'Лента пуста. Как только вы начнёте работать с планером, здесь появится история.'));
+      let lastDay = '';
+      entries.slice(0, 120).forEach((en) => {
+        const day = (en.day || (en.at && en.at.slice(0, 10)) || '');
+        if (day !== lastDay) {
+          lastDay = day;
+          const d = D.parse(day + 'T09:00');
+          panel.append(h('div', { class: 'feed-day' }, d ? (D.sameDay(d, new Date()) ? 'Сегодня' : D.fmtDayLong(d)) : day));
+        }
+        panel.append(h('div', { class: 'feed-row' },
+          h('span', { class: 'feed-icon', style: { background: en.color } }, icon(en.icon, 13)),
+          h('div', { class: 'home-info' }, h('span', null, en.text)),
+          h('span', { class: 'stat' }, en.at && en.at.length > 10 ? D.fmtTime(new Date(Date.parse(en.at))) : '')));
+      });
+      s.append(panel);
+    },
+  };
+
+  window.Feed = Feed;
+})();
+
+</script>
+<script>
+/* Аналитика: выполненные задачи, время по сферам, привычки и тепловая карта активности. */
+(function () {
+  'use strict';
+  const { h, icon, D, rgba } = UI;
+
+  const Analytics = {
+    id: 'analytics', title: 'Аналитика', addLabel: 'Задача',
+    section: null, period: 'week',
+    activate() { Theme.apply(); this.render(); },
+    add() { TaskModal.open(null, { column: 'today' }); },
+
+    render() {
+      if (!this.section) return;
+      const st = Store.state;
+      const s = this.section;
+      s.innerHTML = '';
+      s.append(h('p', { class: 'page-sub' }, 'Как идут ваши дела: выполненные задачи, куда уходит время и ритм привычек.'));
+
+      /* 1. Выполненные задачи за 14 дней */
+      const days = Array.from({ length: 14 }, (_, i) => D.addDays(D.startOfDay(new Date()), i - 13));
+      const doneByDay = days.map((d) => {
+        const k = D.ymd(d);
+        const byTask = st.tasks.filter((t) => t.done && t.updatedAt && D.ymd(new Date(Date.parse(t.updatedAt))) === k).length;
+        const byEvent = st.events.filter((e) => e.done && e.updatedAt && D.ymd(new Date(Date.parse(e.updatedAt))) === k).length;
+        return { d, n: byTask + byEvent };
+      });
+      const maxDone = Math.max(1, ...doneByDay.map((x) => x.n));
+      const totalDone = doneByDay.reduce((a, x) => a + x.n, 0);
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('check', 18), 'Выполнено за 14 дней'), h('span', { class: 'stat' }, 'Всего: ', h('b', null, String(totalDone)))),
+        h('div', { class: 'chart' }, doneByDay.map((x) => h('div', { class: 'chart-col', title: D.fmtDM(x.d) + ': ' + x.n },
+          h('div', { class: 'chart-bar', style: { height: Math.max(3, x.n / maxDone * 100) + '%', background: x.n ? 'var(--accent)' : 'var(--panel-2)' } }),
+          h('span', { class: 'chart-label' }, String(x.d.getDate())))))));
+
+      /* 2. Время по сферам */
+      const today = D.startOfDay(new Date());
+      const from = this.period === 'month' ? new Date(today.getFullYear(), today.getMonth(), 1) : D.startOfWeek(today);
+      const to = this.period === 'month' ? new Date(today.getFullYear(), today.getMonth() + 1, 1) : D.addDays(D.startOfWeek(today), 7);
+      const agg = {};
+      st.spheres.forEach((sp) => { agg[sp.id] = 0; });
+      st.events.forEach((ev) => {
+        const a = D.parse(ev.start), b = D.parse(ev.end);
+        if (!a || !b) return;
+        const hrs = (Math.min(b, to) - Math.max(a, from)) / 3600000;
+        if (hrs > 0) agg[ev.sphereId] = (agg[ev.sphereId] || 0) + hrs;
+      });
+      const maxH = Math.max(1, ...Object.values(agg));
+      const totalH = Object.values(agg).reduce((a, b) => a + b, 0);
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Время по сферам'),
+          h('div', { class: 'segmented' },
+            h('button', { type: 'button', class: this.period === 'week' ? 'active' : '', onclick: () => { this.period = 'week'; this.render(); } }, 'Неделя'),
+            h('button', { type: 'button', class: this.period === 'month' ? 'active' : '', onclick: () => { this.period = 'month'; this.render(); } }, 'Месяц'))),
+        h('p', { class: 'stat', style: { marginBottom: '10px' } }, 'Всего запланировано: ', h('b', null, D.fmtHours(totalH))),
+        st.spheres.map((sp) => h('div', { class: 'bar-row' },
+          h('span', { class: 'dot', style: { background: sp.color } }),
+          h('span', { class: 'name', style: { fontWeight: 500 } }, sp.name),
+          h('span', { class: 'stat' }, D.fmtHours(agg[sp.id] || 0)),
+          h('span', { class: 'stat pct' }, Math.round((agg[sp.id] || 0) / (totalH || 1) * 100) + '%'),
+          h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: ((agg[sp.id] || 0) / maxH * 100) + '%', background: sp.color } })),
+          h('span')))));
+
+      /* 3. Привычки за 30 дней */
+      if (st.habits.length) {
+        const last30 = Array.from({ length: 30 }, (_, i) => D.ymd(D.addDays(today, i - 29)));
+        s.append(h('div', { class: 'panel' },
+          h('div', { class: 'panel-head' }, h('h2', null, icon('habits', 18), 'Привычки за 30 дней')),
+          st.habits.map((hb) => {
+            const n = last30.filter((k) => hb.log[k]).length;
+            return h('div', { class: 'bar-row' },
+              h('span', { class: 'dot', style: { background: hb.color } }),
+              h('span', { class: 'name', style: { fontWeight: 500 } }, hb.name),
+              h('span', { class: 'stat' }, n + ' из 30'),
+              h('span', { class: 'stat pct' }, Math.round(n / 30 * 100) + '%'),
+              h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: (n / 30 * 100) + '%', background: hb.color } })),
+              h('span'));
+          })));
+      }
+
+      /* 4. Тепловая карта */
+      const weeks = 16;
+      const start = D.addDays(today, -((weeks - 1) * 7 + ((today.getDay() + 6) % 7)));
+      const heat = [];
+      for (let w = 0; w < weeks; w++) {
+        const col = [];
+        for (let d = 0; d < 7; d++) {
+          const day = D.addDays(start, w * 7 + d);
+          const k = D.ymd(day);
+          const n = st.tasks.filter((t) => t.done && t.updatedAt && D.ymd(new Date(Date.parse(t.updatedAt))) === k).length
+            + st.events.filter((e) => e.done && e.updatedAt && D.ymd(new Date(Date.parse(e.updatedAt))) === k).length
+            + st.habits.filter((hb) => hb.log[k]).length;
+          col.push({ day, n });
+        }
+        heat.push(col);
+      }
+      const maxN = Math.max(1, ...heat.flat().map((x) => x.n));
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Тепловая карта активности'), h('span', { class: 'stat' }, '16 недель')),
+        h('div', { class: 'heatmap' }, heat.map((col) => h('div', { class: 'heat-col' }, col.map((x) => h('div', {
+          class: 'heat-cell' + (D.sameDay(x.day, today) ? ' today' : ''),
+          title: D.fmtDM(x.day) + ': ' + x.n,
+          style: { background: x.n ? rgba(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7c6cf4', 0.25 + 0.75 * (x.n / maxN)) : 'var(--panel-2)' },
+        }))))),
+        h('div', { class: 'heat-legend' }, h('span', { class: 'stat' }, 'меньше'), [0, 0.3, 0.55, 0.8, 1].map((t) => h('div', { class: 'heat-cell', style: { background: t ? rgba(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7c6cf4', 0.25 + 0.75 * t) : 'var(--panel-2)' } })), h('span', { class: 'stat' }, 'больше'))));
+    },
+  };
+
+  window.Analytics = Analytics;
+})();
+
+</script>
+<script>
+/* Пространства: отдельные контексты (работа, личное, проекты) со своими задачами, целями и событиями. */
+(function () {
+  'use strict';
+  const { h, icon, Modal, toast } = UI;
+
+  const Spaces = {
+    current() {
+      const cur = Store.state.settings.currentSpace;
+      return Store.state.spaces.find((s) => s.id === cur) || null;
+    },
+    inSpace(item) {
+      const cur = Store.state.settings.currentSpace;
+      return !cur || !item.spaceId || item.spaceId === cur;
+    },
+    switchTo(id) {
+      Store.state.settings.currentSpace = id || '';
+      Store.commit();
+      App.show(App.current());
+    },
+
+    /* кнопка-переключатель для боковой панели */
+    renderSwitcher() {
+      const box = document.getElementById('spaceBox');
+      if (!box) return;
+      box.innerHTML = '';
+      const cur = this.current();
+      box.append(h('button', {
+        type: 'button', class: 'space-btn', title: 'Сменить пространство',
+        onclick: () => this.openSwitcher(),
+      },
+        h('span', { class: 'space-badge', style: { background: cur ? cur.color : 'var(--accent)' } }, icon('board', 13)),
+        h('span', { class: 'space-name' }, cur ? cur.name : 'Все пространства'),
+        icon('chevronDown', 14)));
+    },
+
+    openSwitcher() {
+      const box = h('div', { class: 'modal modal-narrow' });
+      const draw = () => {
+        box.innerHTML = '';
+        const cur = Store.state.settings.currentSpace;
+        box.append(h('div', { class: 'modal-head' }, h('b', null, 'Пространства'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))));
+        const list = h('div', { class: 'space-list' });
+        list.append(h('button', { type: 'button', class: 'space-item' + (!cur ? ' active' : ''), onclick: () => { this.switchTo(''); Modal.close(); } },
+          h('span', { class: 'space-badge', style: { background: 'var(--accent)' } }, icon('board', 13)),
+          h('span', null, 'Все пространства'), !cur ? icon('check', 16) : null));
+        Store.state.spaces.forEach((sp) => list.append(h('button', { type: 'button', class: 'space-item' + (cur === sp.id ? ' active' : ''), onclick: () => { this.switchTo(sp.id); Modal.close(); } },
+          h('span', { class: 'space-badge', style: { background: sp.color } }, icon('board', 13)),
+          h('span', null, sp.name), cur === sp.id ? icon('check', 16) : null)));
+        box.append(list, h('div', { class: 'modal-actions' },
+          h('button', { type: 'button', class: 'ghost', onclick: () => this.open() }, icon('task', 14), 'Управлять'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'button', class: 'primary', onclick: () => this.open() }, icon('plus', 14), 'Новое пространство')));
+      };
+      draw();
+      Modal.open(box, { autofocus: false });
+    },
+
+    /* управление пространствами */
+    open() {
+      const box = h('div', { class: 'modal modal-narrow' });
+      const draw = () => {
+        box.innerHTML = '';
+        box.append(h('div', { class: 'modal-head' }, h('b', null, 'Управление пространствами'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
+          h('p', { class: 'modal-text' }, 'Пространство — это отдельный контекст: работа, семья, большой проект. Его задачи, цели и события не смешиваются с другими.'));
+        const list = h('div', { class: 'space-list' });
+        if (!Store.state.spaces.length) list.append(h('p', { class: 'stat' }, 'Пространств пока нет — все записи в общем списке.'));
+        Store.state.spaces.forEach((sp) => {
+          const name = h('input', { type: 'text', value: sp.name, onchange: (e) => { sp.name = e.target.value.trim() || sp.name; sp.updatedAt = nowISO(); Store.commit(); draw(); } });
+          list.append(h('div', { class: 'space-item edit' },
+            h('span', { class: 'space-badge', style: { background: sp.color } }, icon('board', 13)),
+            name,
+            h('input', { type: 'color', value: sp.color, title: 'Цвет', oninput: (e) => { sp.color = e.target.value; sp.updatedAt = nowISO(); Store.commit(); this.renderSwitcher(); } }),
+            h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить', onclick: () => {
+              Store.state.spaces = Store.state.spaces.filter((x) => x.id !== sp.id);
+              if (Store.state.settings.currentSpace === sp.id) Store.state.settings.currentSpace = '';
+              Store.commit(); this.renderSwitcher(); draw(); toast('Пространство удалено. Его записи остались в общем списке.');
+            } }, icon('trash', 14))));
+        });
+        box.append(list);
+        const name = h('input', { type: 'text', placeholder: 'Название: Работа, Семья, Проект…', required: true });
+        const color = h('input', { type: 'color', value: '#4aa8ff' });
+        box.append(h('form', { class: 'inline-form', onsubmit: (e) => {
+          e.preventDefault();
+          const n = name.value.trim();
+          if (!n) return;
+          Store.state.spaces.push({ id: uid(), name: n, color: color.value, spaceId: '', createdAt: nowISO(), updatedAt: nowISO() });
+          Store.commit(); this.renderSwitcher(); draw(); toast('Пространство создано');
+        } }, name, color, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить')));
+      };
+      draw();
+      Modal.open(box, { autofocus: false });
+    },
+  };
+
+  window.Spaces = Spaces;
+})();
+
+</script>
+<script>
 /* Синхронизация через GitHub: данные хранятся в приватном репозитории в виде файла planer-data.json.
    «Ключ синхронизации» — персональный доступ GitHub с правом записи только в этот репозиторий.
    Он хранится на каждом устройстве отдельно и в код сайта не попадает. */
@@ -1922,34 +2656,58 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Запуск приложения: навигация между экранами, экспорт/импорт, сброс, PWA. */
+/* Запуск приложения: навигация, пространства, темы, экспорт/импорт, синхронизация, PWA. */
 (function () {
   'use strict';
   const { h, icon, D, Modal, toast } = UI;
 
-  const views = { board: Board, calendar: Calendar, budget: Budget, habits: Habits };
+  const views = {
+    home: Home, feed: Feed, analytics: Analytics, archive: Archive,
+    goals: Goals, board: Board, budget: Budget, calendar: Calendar, habits: Habits,
+  };
   const VIEW_KEY = 'moy-planner.view';
   let current = null;
 
   const App = {
     views,
+    current() { return current; },
     show(name) {
-      if (!views[name]) name = 'board';
+      if (!views[name]) name = 'home';
       if (current && current !== name && views[current].unmount) views[current].unmount();
       current = name;
       try { localStorage.setItem(VIEW_KEY, name); } catch (e) { /* ignore */ }
       document.querySelectorAll('.sidebar [data-view], .bottom-nav [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
-      Object.keys(views).forEach((k) => document.getElementById('view-' + k).classList.toggle('active', k === name));
+      Object.keys(views).forEach((k) => {
+        const el = document.getElementById('view-' + k);
+        if (el) el.classList.toggle('active', k === name);
+      });
       const v = views[name];
       document.getElementById('viewTitle').textContent = v.title;
       const add = document.getElementById('addTop');
       add.innerHTML = '';
       add.append(icon('plus', 16), h('span', { class: 'lbl' }, v.addLabel));
       v.section = v.section || document.getElementById('view-' + name);
+      Theme.apply();
       if (v.activate) v.activate(); else v.render();
       v.section.scrollTop = 0;
+      Spaces.renderSwitcher();
     },
     add() { if (views[current] && views[current].add) views[current].add(); },
+    more() {
+      const box = h('div', { class: 'modal modal-narrow' });
+      const items = [
+        ['feed', 'Лента', 'history'], ['analytics', 'Аналитика', 'budget'], ['archive', 'Архив', 'task'],
+        ['goals', 'Карта целей', 'board'], ['budget', 'Бюджет времени', 'clock'], ['habits', 'Привычки', 'habits'],
+      ];
+      box.append(h('div', { class: 'modal-head' }, h('b', null, 'Все разделы'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
+        h('div', { class: 'more-grid' }, items.map(([id, name, ico]) => h('button', { type: 'button', class: 'more-item' + (current === id ? ' active' : ''), onclick: () => { Modal.close(); App.show(id); } }, icon(ico, 18), name))),
+        h('div', { class: 'modal-actions' },
+          h('button', { type: 'button', class: 'ghost', onclick: () => { Modal.close(); Spaces.openSwitcher(); } }, icon('board', 14), 'Пространства'),
+          h('button', { type: 'button', class: 'ghost', onclick: () => { Modal.close(); Theme.open(); } }, icon('budget', 14), 'Оформление'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'button', class: 'ghost', onclick: () => Modal.close() }, 'Закрыть')));
+      Modal.open(box, { autofocus: false });
+    },
   };
   window.App = App;
 
@@ -1967,7 +2725,7 @@ window.PLANNER_CONFIG = {
   function confirmReset() {
     const form = h('div', { class: 'modal' },
       h('div', { class: 'modal-head' }, h('b', null, 'Очистить все данные?')),
-      h('p', { class: 'modal-text' }, 'Будут удалены все задачи, события, проекты и привычки. Если включена синхронизация — из облака тоже, на всех устройствах. Это действие нельзя отменить: при необходимости сначала сделайте экспорт или восстановите данные позже из копий в облаке.'),
+      h('p', { class: 'modal-text' }, 'Будут удалены все задачи, события, проекты, цели и привычки. Если включена синхронизация — из облака тоже, на всех устройствах. Это действие нельзя отменить: при необходимости сначала сделайте экспорт или восстановите данные позже из копий в облаке.'),
       h('div', { class: 'modal-actions' }, h('span', { class: 'spacer' }),
         h('button', { type: 'button', class: 'ghost', onclick: () => Modal.close() }, 'Отмена'),
         h('button', { type: 'button', class: 'danger', onclick: () => { Store.reset(); Modal.close(); toast('Данные очищены'); } }, 'Удалить всё')));
@@ -1986,8 +2744,12 @@ window.PLANNER_CONFIG = {
     document.querySelectorAll('.sidebar [data-view], .bottom-nav [data-view]').forEach((b) => b.addEventListener('click', () => App.show(b.dataset.view)));
     document.getElementById('addTop').addEventListener('click', () => App.add());
     document.getElementById('addBottom').addEventListener('click', () => App.add());
+    const moreBtn = document.getElementById('moreBtn');
+    if (moreBtn) moreBtn.addEventListener('click', () => App.more());
 
     document.getElementById('todayLabel').textContent = D.fmtToday();
+    Theme.apply();
+    Spaces.renderSwitcher();
 
     document.getElementById('exportBtn').addEventListener('click', () => {
       Store.flush();
@@ -2008,6 +2770,10 @@ window.PLANNER_CONFIG = {
       reader.readAsText(file);
     });
     document.getElementById('resetBtn').addEventListener('click', confirmReset);
+    const themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', () => Theme.open());
+    const spacesBtn = document.getElementById('spacesBtn');
+    if (spacesBtn) spacesBtn.addEventListener('click', () => Spaces.open());
 
     Store.subscribe(() => { if (current && views[current].render) views[current].render(); });
     Sync.init();
@@ -2021,7 +2787,7 @@ window.PLANNER_CONFIG = {
 
     let initial = null;
     try { initial = localStorage.getItem(VIEW_KEY); } catch (e) { /* ignore */ }
-    App.show(initial || 'board');
+    App.show(initial || 'home');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
