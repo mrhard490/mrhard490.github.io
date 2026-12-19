@@ -23,7 +23,7 @@
 
 <div class="item"><h2>Интернет в целом</h2><div class="res wait" id="r-net">проверяется…</div></div>
 <div class="item"><h2>Сервер данных планера (Supabase)</h2><div class="res wait" id="r-supabase">проверяется…</div><div class="note" id="n-supabase"></div></div>
-<div class="item"><h2>Вход в планер</h2><div class="res wait" id="r-login">нажмите кнопку</div><div class="note" id="n-login">Проверяет вход теми же запросами, что и приложение.</div><button id="btn-login">Проверить вход</button></div>
+<div class="item"><h2>Сервер данных планера (GitHub)</h2><div class="res wait" id="r-login">нажмите кнопку</div><div class="note" id="n-login">Проверяет связь с сервером, где будут храниться ваши задачи.</div><button id="btn-login">Проверить связь</button></div>
 <div class="item"><h2>GitHub</h2><div class="res wait" id="r-github">проверяется…</div></div>
 
 <div class="facts" id="facts"></div>
@@ -60,13 +60,9 @@ async function probe(url, opts) {
     set('r-login', 'проверяется…', 'wait', '');
     const started = Date.now();
     try {
-      const r = await fetch(C.supabaseUrl + '/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        headers: { apikey: C.supabaseAnonKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'mrhard490@gmail.com', password: 'mT1o-A419fGOQhu7jkrOna1!' }),
-      });
+      const r = await fetch('https://api.github.com/rate_limit');
       const t = await r.text();
-      if (r.ok) set('r-login', 'ВХОД РАБОТАЕТ (' + (Date.now() - started) + ' мс)', 'ok', 'Сервер принял запрос и выдал ключ доступа.');
+      if (r.ok) set('r-login', 'СЕРВЕР ДАННЫХ ДОСТУПЕН (' + (Date.now() - started) + ' мс)', 'ok', 'GitHub принимает запросы — синхронизация будет работать без VPN.');
       else set('r-login', 'сервер ответил ошибкой ' + r.status, 'bad', t.slice(0, 200));
     } catch (e) {
       set('r-login', 'ЗАПРОС НЕ ДОШЁЛ', 'bad', (e && e.name === 'TimeoutError' ? 'нет ответа дольше 12 секунд' : (e && e.message) || 'ошибка') + ' — именно из-за этого планер пишет «нет соединения с интернетом»');
