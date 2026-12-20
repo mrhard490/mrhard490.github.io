@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Планер">
-<title>Мой планер — задачи, цели и время</title>
+<meta name="apple-mobile-web-app-title" content="GodsPlan">
+<title>GodsPlan — задачи, цели и время</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -39,18 +39,22 @@ h1, h2, p { margin: 0; }
 /* ---------- Sidebar ---------- */
 .sidebar {
   position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w); z-index: 10;
-  display: flex; flex-direction: column; gap: 18px; padding: 18px 14px 14px;
+  display: flex; flex-direction: column; gap: 14px; padding: 18px 14px 14px;
   background: linear-gradient(180deg, #171833 0%, #12132a 100%); border-right: 1px solid var(--line);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(170,160,255,.25) transparent;
 }
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(170,160,255,.25); border-radius: 6px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
 .brand b { display: block; font-size: 16px; }
 .brand small { color: var(--muted); font-size: 12px; }
 .logo { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #8a7bff, #4f9cf9); color: #fff; font-size: 18px; box-shadow: 0 6px 18px rgba(124,108,244,.45); }
 .nav { display: flex; flex-direction: column; gap: 4px; }
-.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--muted); text-align: left; width: 100%; font-weight: 500; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: var(--muted); text-align: left; width: 100%; font-weight: 500; }
 .nav-item:hover { background: rgba(255,255,255,.05); color: var(--text); }
 .nav-item.active { background: rgba(124,108,244,.25); color: #fff; box-shadow: inset 0 0 0 1px rgba(124,108,244,.5); }
-.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .nav-title { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 0 6px 2px; }
 .sidebar-foot .ghost { width: 100%; justify-content: flex-start; }
 .user { display: flex; gap: 10px; align-items: center; padding: 12px 8px 0; border-top: 1px solid var(--line); margin-top: 6px; }
@@ -61,7 +65,7 @@ h1, h2, p { margin: 0; }
 .main { margin-left: var(--sidebar-w); height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(12px + env(safe-area-inset-top)) 0 12px; margin: 0 0 6px;
+  padding: calc(12px + env(safe-area-inset-top)) 22px 12px; margin: 0 0 6px;
   background: rgba(15,16,34,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
 .top-title { font-size: 20px; font-weight: 700; }
@@ -109,6 +113,9 @@ select option { background: var(--bg-2); color: var(--text); }
 .board::-webkit-scrollbar { height: 6px; }
 .board::-webkit-scrollbar-thumb { background: rgba(170,160,255,.3); border-radius: 6px; }
 .board::-webkit-scrollbar-track { background: transparent; }
+.board-dots { display: none; gap: 8px; justify-content: center; align-items: center; padding: 8px 0 2px; }
+.board-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--line-2); transition: width .18s, background .18s; }
+.board-dot.active { width: 20px; background: var(--accent); }
 .col { background: rgba(255,255,255,.025); border: 1px solid var(--line); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; max-height: calc(100dvh - 170px); }
 .col-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; font-weight: 600; font-size: 14px; }
 .col-count { margin-left: auto; background: var(--panel-2); border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -262,6 +269,7 @@ select option { background: var(--bg-2); color: var(--text); }
   #view-calendar.active { padding-bottom: 0; }
   .bottom-nav { display: grid; }
   .pill { display: none; }
+  .topbar { padding-left: 12px; padding-right: 12px; }
   .top-title { font-size: 17px; }
   .topbar .primary { display: none; }
   .primary { padding: 7px 12px; font-size: 14px; }
@@ -279,8 +287,18 @@ select option { background: var(--bg-2); color: var(--text); }
   .bar-row .pct { display: none; }
 }
 @media (max-width: 640px) {
-  .board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -12px; padding: 0 12px 8px; }
-  .col { flex: 0 0 86vw; scroll-snap-align: start; }
+  /* Доска на телефоне: одна колонка на весь экран, между колонками — свайп */
+  #view-board.active { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .board-results { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .board-results.board-mode { overflow: hidden; }
+  .board-results.list-mode { overflow-y: auto; }
+  .board { display: flex; flex: 1; min-height: 0; align-items: stretch; gap: 12px; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scroll-snap-stop: always; scroll-padding-left: 12px;
+    margin: 0 -12px; padding: 0 12px 8px; scrollbar-width: none; -ms-overflow-style: none; }
+  .board::-webkit-scrollbar { display: none; }
+  .col { flex: 0 0 100%; scroll-snap-align: start; max-height: none; }
+  .col-body { flex: 1; min-height: 0; }
+  .board-dots { display: flex; }
   .inline-form { align-items: stretch; }
   .inline-form input[type=text] { flex: 1 1 100%; min-width: 0; }
   .inline-form button { flex: 1; justify-content: center; }
@@ -407,7 +425,7 @@ select option { background: var(--bg-2); color: var(--text); }
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><div class="logo">✦</div><div><b>Мой планер</b><small>Ваш личный помощник</small></div></div>
+    <div class="brand"><div class="logo">✦</div><div><b>GodsPlan</b><small>личный планер</small></div></div>
     <div class="space-box" id="spaceBox"></div>
     <nav class="nav">
       <button class="nav-item" data-view="home" data-icon="board">Главная</button>
@@ -457,7 +475,7 @@ select option { background: var(--bg-2); color: var(--text); }
 
 <nav class="bottom-nav">
   <button data-view="home" data-icon="board">Главная</button>
-  <button data-view="board" data-icon="task">Доска</button>
+  <button data-view="board" data-icon="task">Gods Plan</button>
   <button data-view="calendar" data-icon="calendar">Календарь</button>
   <button id="moreBtn" data-icon="more">Ещё</button>
   <button id="addBottom" class="fab" title="Добавить">+</button>
@@ -945,11 +963,12 @@ window.PLANNER_CONFIG = {
   ];
 
   const Board = {
-    id: 'board', title: 'Доска', addLabel: 'Задача',
+    id: 'board', title: 'Gods Plan', addLabel: 'Задача',
     section: null, results: null,
     mode: 'board', query: '',
     expanded: {},      // id задачи → раскрыт список целей
     adding: null,      // id колонки с открытым полем быстрого добавления
+    pagerLeft: 0,      // позиция ленты колонок (телефон: одна колонка на экран)
 
     activate() { this.render(); },
 
@@ -984,10 +1003,23 @@ window.PLANNER_CONFIG = {
       const r = this.results;
       if (!r) return;
       r.innerHTML = '';
+      r.className = 'board-results ' + (this.mode === 'board' ? 'board-mode' : 'list-mode');
       if (this.mode === 'board') {
         const board = h('div', { class: 'board' });
         COLUMNS.forEach((c) => board.append(this.renderColumn(c)));
-        r.append(board);
+        /* Точки-переключатели колонок (телефон: одна колонка на экран) */
+        const dotEls = COLUMNS.map((c, i) => h('button', { type: 'button', class: 'board-dot', title: c.name,
+          onclick: () => board.scrollTo({ left: this.snapStep(board) * i, behavior: 'smooth' }) }));
+        const dots = h('div', { class: 'board-dots' }, dotEls);
+        const syncDots = () => {
+          const step = this.snapStep(board) || 1;
+          const idx = Math.max(0, Math.min(dotEls.length - 1, Math.round(board.scrollLeft / step)));
+          dotEls.forEach((d, i) => d.classList.toggle('active', i === idx));
+        };
+        board.addEventListener('scroll', () => { this.pagerLeft = board.scrollLeft; syncDots(); }, { passive: true });
+        r.append(board, dots);
+        board.scrollLeft = this.pagerLeft || 0;
+        syncDots();
       } else {
         COLUMNS.forEach((c) => {
           const tasks = this.filtered().filter((t) => t.column === c.id);
@@ -1027,6 +1059,12 @@ window.PLANNER_CONFIG = {
       if (!tasks.length) body.append(h('p', { class: 'col-empty' }, this.query ? 'Ничего не найдено' : 'Перетащите карточку сюда'));
       tasks.forEach((t) => body.append(this.card(t, true)));
       return h('div', { class: 'col' }, h('div', { class: 'col-head' }, col.name, h('span', { class: 'col-count' }, String(tasks.length))), body);
+    },
+
+    /** Шаг прокрутки ленты колонок = ширина колонки + отступ между ними (телефон) */
+    snapStep(board) {
+      const a = board.children[0], b = board.children[1];
+      return a && b ? b.getBoundingClientRect().left - a.getBoundingClientRect().left : board.clientWidth;
     },
 
     create(title, column) {
