@@ -1,9 +1,9 @@
-/* Service worker: кэширует приложение, чтобы планер открывался даже без интернета. */
-const CACHE = 'moy-planner-v3';
+/* Служебный файл: кэширует GodsPlan, чтобы он открывался даже без интернета.
+   Всё приложение лежит в одном файле index.html — остальное лишь иконки. */
+const CACHE = 'godsplan-v3';
 const ASSETS = [
-  './', './index.html', './styles.css', './manifest.webmanifest', './icon.svg',
-  './icons/icon-192.png', './icons/apple-touch-icon.png',
-  './js/config.js', './js/ui.js', './js/store.js', './js/board.js', './js/calendar.js', './js/budget.js', './js/habits.js', './js/sync.js', './js/app.js',
+  './', './index.html', './manifest.webmanifest', './icon.svg',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
