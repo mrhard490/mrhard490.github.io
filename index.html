@@ -680,6 +680,11 @@ select option { background: var(--bg-2); color: var(--text); }
 .calc-more { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); color: var(--muted); font-size: 18px; cursor: pointer; }
 .calc-key { border-radius: 50%; }
 
+/* цель с датой и временем */
+.time-row { display: flex; gap: 8px; align-items: center; }
+.time-row input { flex: 1; min-width: 0; }
+.ev-goal { border-style: solid !important; }
+
 </style>
 </head>
 <body>
@@ -1523,6 +1528,23 @@ window.PLANNER_CONFIG = {
         clipTop: s < dayStart, clipBottom: e > dayEnd,
       });
     }
+    /* цели с датой и временем */
+    for (const g of Store.state.goals) {
+      if (!g.date || !g.time) continue;
+      const s = D.parse(g.date + 'T' + g.time);
+      if (!s) continue;
+      const e = (g.timeEnd && D.parse(g.date + 'T' + g.timeEnd)) || D.addMinutes(s, 60);
+      if (e.getTime() <= s0 || s.getTime() >= e0) continue;
+      const goalEv = {
+        id: 'goal-' + g.id, title: g.title, start: D.local(s), end: D.local(e),
+        color: g.color || '#7c6cf4', done: !!g.done, status: g.done ? 'confirmed' : 'planned',
+        isGoal: true, ref: g,
+      };
+      segs.push({
+        ev: goalEv, startMin: Math.max(0, (s.getTime() - s0) / 60000), endMin: Math.min(1440, (e.getTime() - s0) / 60000),
+        clipTop: s < dayStart, clipBottom: e > dayEnd,
+      });
+    }
     return segs;
   }
 
@@ -1650,7 +1672,12 @@ window.PLANNER_CONFIG = {
         compact ? h('div', { class: 'ev-title' }, time + ' ' + ev.title) : [h('div', { class: 'ev-time' }, time), h('div', { class: 'ev-title' }, ev.title)],
         compact ? null : h('div', { class: 'ev-status' }, ev.done ? icon('check', 11) : ev.status === 'requested' ? icon('bell', 11) : ev.status === 'planned' ? icon('clock', 11) : null),
         h('div', { class: 'ev-resize' }));
-      el.addEventListener('pointerdown', (e) => this.onPointerDown(e, el, sg));
+      if (ev.isGoal) {
+        el.classList.add('ev-goal');
+        el.addEventListener('click', () => GoalModal.open(ev.ref, ev.ref.parentId, ev.ref.category || ''));
+      } else {
+        el.addEventListener('pointerdown', (e) => this.onPointerDown(e, el, sg));
+      }
       return el;
     },
 
@@ -1842,6 +1869,7 @@ window.PLANNER_CONFIG = {
   };
 
   window.Calendar = Calendar;
+  window.EventModal = EventModal;
   window.Reminders = Reminders;
 })();
 
@@ -2518,6 +2546,9 @@ window.PLANNER_CONFIG = {
       };
       const title = h('input', { type: 'text', placeholder: 'Название цели или шага', value: d.title, required: true });
       const cat = h('input', { type: 'text', list: 'goal-cats', placeholder: 'Категория: Здоровье, Работа, Проект…', value: d.category || '' });
+      const gdate = h('input', { type: 'date', value: d.date || '' });
+      const gtime = h('input', { type: 'time', value: d.time || '' });
+      const gtimeEnd = h('input', { type: 'time', value: d.timeEnd || '' });
       const datalist = h('datalist', { id: 'goal-cats' }, (Store.state.settings.goalCategories || []).map((c) => h('option', { value: c.name })));
       const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '', oninput: (e) => { d.note = e.target.value; } });
       const parent = h('select', { onchange: (e) => {
@@ -2532,6 +2563,14 @@ window.PLANNER_CONFIG = {
         d.title = title.value.trim();
         if (!d.title) { toast('Введите название'); return; }
         d.category = cat.value.trim();
+        /* дата и время — цель появится в календаре */
+        d.date = gdate.value;
+        if (d.date) {
+          d.time = gtime.value || '09:00';
+          d.timeEnd = gtimeEnd.value || '';
+        } else {
+          d.time = ''; d.timeEnd = '';
+        }
         if (d.category) {
           const list = Store.state.settings.goalCategories || (Store.state.settings.goalCategories = []);
           if (!list.some((c) => c.name === d.category)) list.push({ name: d.category, color: PALETTE[list.length % PALETTE.length] });
@@ -2544,6 +2583,8 @@ window.PLANNER_CONFIG = {
         h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новая цель' : 'Цель'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
         h('label', { class: 'field' }, 'Название', title),
         h('label', { class: 'field' }, 'Категория', cat),
+        h('label', { class: 'field' }, 'Когда (появится в календаре)',
+          h('div', { class: 'time-row' }, gdate, gtime, h('span', { class: 'stat' }, '—'), gtimeEnd)),
         datalist,
         h('label', { class: 'field' }, 'Входит в', parent),
         h('label', { class: 'field' }, 'Заметка', note),
@@ -2592,8 +2633,7 @@ window.PLANNER_CONFIG = {
         h('div', null, h('h1', { class: 'page-title' }, hello + '!', h('span', { class: 'wave' }, '👋')),
           h('p', { class: 'page-sub' }, D.fmtDayLong(today).charAt(0).toUpperCase() + D.fmtDayLong(today).slice(1))),
         h('div', { class: 'home-actions' },
-          h('button', { type: 'button', class: 'ghost', onclick: () => EventModal.open(null, { start: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 1, 0)), end: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 2, 0)) }) }, icon('plus', 14), 'Событие'),
-          h('button', { type: 'button', class: 'primary', onclick: () => TaskModal.open(null, { column: 'today' }) }, icon('plus', 16), 'Задача'))));
+          h('button', { type: 'button', class: 'ghost', onclick: () => EventModal.open(null, { start: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 1, 0)), end: D.local(new Date(today.getFullYear(), today.getMonth(), today.getDate(), today.getHours() + 2, 0)) }) }, icon('plus', 14), 'Событие'))));
 
       /* события и задачи на сегодня */
       const events = st.events.filter((e) => inSpace(e) && D.parse(e.start) && D.ymd(D.parse(e.start)) <= todayKey && D.ymd(D.parse(e.end)) >= todayKey).sort((a, b) => D.parse(a.start) - D.parse(b.start));
@@ -2609,11 +2649,30 @@ window.PLANNER_CONFIG = {
         this.stat('Выполнено за неделю', doneWeek, 'check', 'var(--green)'),
         this.stat('Привычки сегодня', habitsDone + '/' + habitsToday.length, 'habits', habitsDone === habitsToday.length && habitsToday.length ? 'var(--green)' : 'var(--orange)')));
 
-      /* расписание на сегодня */
+      /* расписание на сегодня: события + цели с временем */
+      const timedGoals = st.goals.filter((g) => inSpace(g) && g.date === todayKey && g.time).map((g) => {
+        const st0 = D.parse(g.date + 'T' + g.time);
+        return { goal: g, start: st0, end: g.timeEnd ? D.parse(g.date + 'T' + g.timeEnd) : D.addMinutes(st0, 60) };
+      });
+      const rows = [
+        ...events.map((ev) => ({ ev, start: D.parse(ev.start), end: D.parse(ev.end) })),
+        ...timedGoals,
+      ].sort((a, b) => a.start - b.start);
       const sched = h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, icon('calendar', 18), 'Сегодня в расписании'),
         h('button', { type: 'button', class: 'ghost sm', onclick: () => App.show('calendar') }, 'Весь календарь')));
-      if (!events.length) sched.append(h('p', { class: 'stat' }, 'На сегодня событий нет — можно выдохнуть или запланировать что-то важное.'));
-      events.forEach((ev) => {
+      if (!rows.length) sched.append(h('p', { class: 'stat' }, 'На сегодня событий нет — можно выдохнуть или запланировать что-то важное.'));
+      rows.forEach((r) => {
+        if (r.goal) {
+          const g = r.goal;
+          const color = g.color || '#7c6cf4';
+          sched.append(h('div', { class: 'home-event', onclick: () => GoalModal.open(g, g.parentId, g.category || '') },
+            h('span', { class: 'home-time' }, D.fmtTime(r.start)),
+            h('span', { class: 'home-line', style: { background: color } }),
+            h('div', { class: 'home-info' }, h('b', null, '🎯 ' + g.title), h('div', { class: 'stat' }, 'Цель · ' + D.fmtTime(r.start) + '–' + D.fmtTime(r.end))),
+            h('span', { class: 'dot', style: { background: color } })));
+          return;
+        }
+        const ev = r.ev;
         const sp = Store.sphere(ev.sphereId);
         const color = ev.color || sp.color;
         sched.append(h('div', { class: 'home-event', onclick: () => EventModal.open(ev) },
