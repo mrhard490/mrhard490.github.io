@@ -544,6 +544,36 @@ select option { background: var(--bg-2); color: var(--text); }
 .mm-node .goal-ring i { width: 12px; height: 12px; }
 .mm-node input[type=checkbox] { width: 16px; height: 16px; }
 
+/* ================= Свободный холст карты целей ================= */
+.map-wrap { position: relative; }
+.map-canvas {
+  position: relative; height: calc(100dvh - 300px); min-height: 430px;
+  border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background-color: rgba(255,255,255,.02);
+  background-image: radial-gradient(circle, rgba(170,160,255,.16) 1px, transparent 1px);
+  background-size: 26px 26px;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.map-canvas:active { cursor: grabbing; }
+.map-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.map-links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1; }
+.map-links path { stroke: rgba(170,160,255,.5); stroke-width: 2.5; fill: none; }
+.mm-node { position: absolute; z-index: 2; display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px 8px; min-height: 42px; width: max-content; max-width: 230px; cursor: grab; }
+.mm-root-goal { border-width: 2px; font-weight: 600; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+.mm-node.selected { outline: 2px solid var(--accent); }
+.mm-title { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-actions { display: flex; gap: 2px; margin-left: 2px; }
+.mm-add { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--dim); flex: none; }
+.mm-add:hover { background: rgba(255,255,255,.1); color: var(--text); }
+.mm-node .goal-ring { width: 18px; height: 18px; flex: none; }
+.mm-node .goal-ring i { width: 12px; height: 12px; }
+.mm-node input[type=checkbox] { width: 16px; height: 16px; }
+.map-tools { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+.mm-tool { width: 38px; height: 38px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line-2); display: grid; place-items: center; color: var(--muted); }
+.mm-tool:hover { color: var(--text); background: var(--panel-2); }
+.map-hint { margin-top: 8px; }
+.primary-chip { border-color: var(--accent) !important; color: var(--accent) !important; }
+
 </style>
 </head>
 <body>
@@ -1910,15 +1940,14 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Карта целей как настоящая майнд мап: центральная тема, ветви влево и вправо,
-   цели и шаги связаны плавными линиями. */
+/* Карта целей: большой свободный холст. Основные цели ставятся в любом месте,
+   ветви растут в любые стороны, всё можно перетаскивать и масштабировать. */
 (function () {
   'use strict';
   const { h, icon, D, Modal, toast } = UI;
 
   const PALETTE = ['#7c6cf4', '#4aa8ff', '#22c6a8', '#34c77b', '#e0a72e', '#e5518d', '#f2545b', '#9d7bff'];
-  const W = [150, 172, 190, 200, 210];       // ширина узлов по глубине
-  const GAP_X = 46, GAP_Y = 12, NODE_H = 44;
+  const WORLD = 6000;
 
   function inSpace(item) {
     const cur = Store.state.settings.currentSpace;
@@ -1946,11 +1975,58 @@ window.PLANNER_CONFIG = {
     return found ? found.color : PALETTE[list.length % PALETTE.length];
   }
 
-  const Goals = {
+  const Mind = {
     id: 'goals', title: 'Карта целей', addLabel: 'Цель',
-    section: null, collapsed: {}, filter: '',
-    activate() { Theme.apply(); this.render(); },
+    section: null, filter: '', selected: null,
+    tx: 0, ty: 0, scale: 1, _world: null,
+
+    activate() {
+      Theme.apply();
+      if (!this._placed) this.autoPlace();
+      this.render();
+    },
     add() { GoalModal.open(null, null, this.filter || ''); },
+
+    /* раскладка целей, у которых ещё нет координат */
+    autoPlace() {
+      const goals = Store.state.goals;
+      const cx = WORLD / 2, cy = WORLD / 2;
+      const roots = goals.filter((g) => !g.parentId);
+      roots.forEach((g, i) => {
+        if (g.x == null || g.y == null) {
+          const a = (i / Math.max(1, roots.length)) * Math.PI * 2 - Math.PI / 2;
+          g.x = Math.round(cx + Math.cos(a) * 280);
+          g.y = Math.round(cy + Math.sin(a) * 200);
+        }
+      });
+      goals.filter((g) => g.parentId).forEach((g) => {
+        if (g.x != null && g.y != null) return;
+        const p = goals.find((x) => x.id === g.parentId);
+        if (!p || p.x == null) { g.x = cx; g.y = cy; return; }
+        const kids = goals.filter((k) => k.parentId === p.id);
+        const idx = kids.indexOf(g);
+        const a = (-0.9 + idx * 0.55) + (p.x < cx ? Math.PI : 0);
+        g.x = Math.round(p.x + Math.cos(a) * 150);
+        g.y = Math.round(p.y + Math.sin(a) * 110);
+      });
+      this._placed = true;
+      Store.commit();
+    },
+
+    /* место для новой цели рядом с родителем */
+    spotNear(parent) {
+      const kids = Store.state.goals.filter((g) => g.parentId === parent.id);
+      const cx = WORLD / 2;
+      const base = parent.x < cx ? Math.PI : 0;
+      const a = base - 0.9 + kids.length * 0.55;
+      return { x: Math.round(parent.x + Math.cos(a) * 165), y: Math.round(parent.y + Math.sin(a) * 125) };
+    },
+    freeSpot() {
+      const roots = Store.state.goals.filter((g) => !g.parentId);
+      const cx = WORLD / 2, cy = WORLD / 2;
+      const a = roots.length * 1.9 + 0.6;
+      return { x: Math.round(cx + Math.cos(a) * (240 + roots.length * 40)), y: Math.round(cy + Math.sin(a) * (170 + roots.length * 30)) };
+    },
 
     render() {
       if (!this.section) return;
@@ -1959,119 +2035,69 @@ window.PLANNER_CONFIG = {
       const all = Store.state.goals.filter(inSpace);
       const cats = [];
       all.forEach((g) => { const c = g.category || 'Без категории'; if (!cats.includes(c)) cats.push(c); });
+      const shown = this.filter ? all.filter((g) => (g.category || 'Без категории') === this.filter) : all;
 
-      /* фильтр по категориям */
+      /* фильтры и добавление */
       s.append(h('div', { class: 'chips map-filter' },
         h('button', { type: 'button', class: 'chip' + (this.filter === '' ? ' active' : ''), onclick: () => { this.filter = ''; this.render(); } }, 'Все'),
         cats.map((c) => h('button', { type: 'button', class: 'chip' + (this.filter === c ? ' active' : ''),
           style: this.filter === c ? { background: categoryColor(c), borderColor: categoryColor(c), color: '#fff' } : { color: categoryColor(c) },
           onclick: () => { this.filter = this.filter === c ? '' : c; this.render(); } },
           h('span', { class: 'dot', style: { background: this.filter === c ? 'rgba(255,255,255,.85)' : categoryColor(c) } }), c)),
-        h('button', { type: 'button', class: 'chip', onclick: () => GoalModal.open(null, null, this.filter || '') }, '+ Цель')));
+        h('button', { type: 'button', class: 'chip primary-chip', onclick: () => { const p = this.freeSpot(); GoalModal.open(null, null, this.filter || '', p); } }, '+ Основная цель')));
 
-      const shown = this.filter ? all.filter((g) => (g.category || 'Без категории') === this.filter) : all;
-      const usedCats = [];
-      shown.forEach((g) => { const c = g.category || 'Без категории'; if (!usedCats.includes(c)) usedCats.push(c); });
-
-      if (!shown.length) {
-        s.append(h('div', { class: 'panel' }, h('p', { class: 'stat' }, 'Целей пока нет. Добавьте главную цель — а внутри шаги, которые к ней ведут.'),
-          h('button', { type: 'button', class: 'primary', style: { marginTop: '10px' }, onclick: () => GoalModal.open(null, null, this.filter || '') }, icon('plus', 16), 'Добавить цель')));
-        return;
-      }
-
-      /* дерево: категория → цели → шаги */
-      const kidsOf = (g) => shown.filter((x) => x.parentId === g.id && !this.collapsed[g.id]);
-      const asNode = (g) => ({ key: g.id, goal: g, kids: kidsOf(g).map(asNode) });
-      const branches = usedCats.map((cat) => ({
-        cat, color: categoryColor(cat),
-        roots: shown.filter((g) => (g.category || 'Без категории') === cat && (!g.parentId || !shown.some((x) => x.id === g.parentId))),
-      }));
-      const left = [], right = [];
-      branches.forEach((b, i) => (i % 2 === 0 ? right : left).push(b));
-
-      /* вертикальная раскладка ветви: родитель по центру детей */
-      const layoutForest = (roots, childrenFn) => {
-        const hMap = new Map(), pos = new Map();
-        const measure = (n) => {
-          const kids = childrenFn(n);
-          if (!kids.length) { hMap.set(n.key, NODE_H); return NODE_H; }
-          const t = kids.reduce((a, k) => a + measure(k), 0) + GAP_Y * (kids.length - 1);
-          hMap.set(n.key, Math.max(NODE_H, t));
-          return hMap.get(n.key);
-        };
-        const place = (n, top) => {
-          const kids = childrenFn(n);
-          if (!kids.length) { pos.set(n.key, top + NODE_H / 2); return; }
-          let y = top;
-          kids.forEach((k) => { place(k, y); y += hMap.get(k.key) + GAP_Y; });
-          pos.set(n.key, (pos.get(kids[0].key) + pos.get(kids[kids.length - 1].key)) / 2);
-        };
-        roots.forEach(measure);
-        let top = 0;
-        roots.forEach((n) => { place(n, top); top += hMap.get(n.key) + GAP_Y * 2; });
-        return { pos, height: top };
-      };
-      const kidsFn = (n) => n.kids || [];
-      const sideRoots = (list) => list.map((b) => ({ key: 'cat:' + b.cat, kids: b.roots.map(asNode) }));
-      const layoutL = layoutForest(sideRoots(left), kidsFn);
-      const layoutR = layoutForest(sideRoots(right), kidsFn);
-      const canvasH = Math.max(420, layoutL.height, layoutR.height);
-      const yOf = (layout, key) => (canvasH - layout.height) / 2 + (layout.pos.get(key) || 0);
-
-      const canvas = h('div', { class: 'mindmap', style: { height: canvasH + 'px' } });
+      /* большой холст */
+      const world = h('div', { class: 'map-world', style: { transform: 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.scale + ')' } });
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'map-links');
-      canvas.append(svg);
-      const rootTitle = (Store.state.settings.currentSpace ? (Store.state.spaces.find((x) => x.id === Store.state.settings.currentSpace) || {}).name : '') || 'Мои цели';
-      canvas.append(h('div', { class: 'mm-root', style: { top: (canvasH / 2 - 26) + 'px' } }, icon('board', 16), rootTitle));
+      world.append(svg);
+      const canvas = h('div', { class: 'map-canvas' }, world);
+      this._world = world;
 
-      const OFF = [0, 121, 339, 575, 821];
-      const placeNode = (el, y, side, depth) => {
-        const dep = Math.min(depth, 4);
-        el.style.width = W[dep] + 'px';
-        el.style.top = (y - NODE_H / 2) + 'px';
-        el.style[side === 'left' ? 'right' : 'left'] = 'calc(50% + ' + OFF[dep] + 'px)';
-        canvas.append(el);
-      };
+      /* узлы */
+      shown.forEach((g) => {
+        const p = progress(g.id);
+        const pct = p.total ? Math.round(p.done / p.total * 100) : (g.done ? 100 : 0);
+        const color = categoryColor(g.category || 'Без категории');
+        const kids = all.filter((x) => x.parentId === g.id);
+        const isRoot = !g.parentId || !all.some((x) => x.id === g.parentId);
+        const node = h('div', {
+          class: 'mm-node mm-goal' + (isRoot ? ' mm-root-goal' : '') + (g.done ? ' done' : '') + (this.selected === g.id ? ' selected' : ''),
+          dataset: { id: g.id, parent: g.parentId || 'root' },
+          style: { left: (g.x || WORLD / 2) + 'px', top: (g.y || WORLD / 2) + 'px', borderColor: isRoot ? color : undefined, '--c': color },
+        },
+          h('input', { type: 'checkbox', checked: !!g.done, title: 'Достигнута', onchange: (e) => { g.done = e.target.checked; g.updatedAt = nowISO(); Store.commit(); } }),
+          h('span', { class: 'goal-ring' + (pct >= 100 && p.total ? ' full' : ''), style: { '--p': String(pct) }, title: p.total ? p.done + ' из ' + p.total : '' }, h('i')),
+          h('span', { class: 'mm-title', title: g.title }, g.title),
+          this.selected === g.id ? h('div', { class: 'mm-actions' },
+            h('button', { type: 'button', class: 'mm-add', title: 'Добавить дочернюю цель', onclick: () => { const p2 = this.spotNear(g); GoalModal.open(null, g.id, g.category || '', p2); } }, icon('plus', 12)),
+            h('button', { type: 'button', class: 'mm-add', title: 'Изменить', onclick: () => GoalModal.open(g, g.parentId, g.category || '') }, icon('task', 12)),
+            h('button', { type: 'button', class: 'mm-add', title: 'Удалить', onclick: () => this.removeGoal(g) }, icon('trash', 12))) : null);
+        world.append(node);
+      });
 
-      const renderSide = (side, list, layout) => {
-        list.forEach((b) => {
-          const catKey = 'cat:' + b.cat;
-          placeNode(h('div', { class: 'mm-node mm-cat', dataset: { id: catKey, parent: 'root' }, style: { background: b.color, color: '#fff' } }, icon('board', 14), b.cat), yOf(layout, catKey), side, 1);
-          const walk = (nodes, depth, parentKey) => nodes.forEach((n) => {
-            const g = n.goal;
-            const p = progress(g.id);
-            const pct = p.total ? Math.round(p.done / p.total * 100) : (g.done ? 100 : 0);
-            const node = h('div', { class: 'mm-node mm-goal' + (g.done ? ' done' : ''), dataset: { id: n.key, parent: parentKey } },
-              n.kids.length ? h('button', { type: 'button', class: 'mm-toggle', title: this.collapsed[g.id] ? 'Развернуть' : 'Свернуть', onclick: () => { this.collapsed[g.id] = !this.collapsed[g.id]; this.render(); } }, icon(this.collapsed[g.id] ? 'chevronRight' : 'chevronDown', 12)) : null,
-              h('input', { type: 'checkbox', checked: !!g.done, title: 'Достигнута', onchange: (e) => { g.done = e.target.checked; g.updatedAt = nowISO(); Store.commit(); } }),
-              h('span', { class: 'goal-ring' + (pct >= 100 && p.total ? ' full' : ''), style: { '--p': String(pct) }, title: p.total ? p.done + ' из ' + p.total : '' }, h('i')),
-              h('span', { class: 'mm-title', title: g.title }, g.title),
-              h('button', { type: 'button', class: 'mm-add', title: 'Добавить шаг', onclick: () => GoalModal.open(null, g.id, g.category || '') }, icon('plus', 12)),
-              h('button', { type: 'button', class: 'mm-add', title: 'Изменить', onclick: () => GoalModal.open(g, g.parentId, g.category || '') }, icon('task', 12)));
-            placeNode(node, yOf(layout, n.key), side, depth);
-            if (n.kids.length) walk(n.kids, depth + 1, n.key);
-          });
-          walk(b.roots.map(asNode), 2, catKey);
-        });
-      };
-      renderSide('right', right, layoutR);
-      renderSide('left', left, layoutL);
+      /* управление холстом */
+      const tools = h('div', { class: 'map-tools' },
+        h('button', { type: 'button', class: 'mm-tool', title: 'Приблизить', onclick: () => this.zoom(1.2) }, icon('plus', 14)),
+        h('button', { type: 'button', class: 'mm-tool', title: 'Отдалить', onclick: () => this.zoom(1 / 1.2) }, icon('x', 14)),
+        h('button', { type: 'button', class: 'mm-tool', title: 'Показать всё', onclick: () => { this.tx = 0; this.ty = 0; this.scale = 1; this.render(); } }, icon('board', 14)));
+      s.append(h('div', { class: 'map-wrap' }, canvas, tools), h('p', { class: 'stat map-hint' }, 'Холст можно двигать мышью или пальцем, масштаб — кнопками. Двойной тап по пустому месту — новая основная цель.'));
 
-      s.append(h('div', { class: 'mindmap-scroll' }, canvas));
+      if (!shown.length) {
+        s.append(h('div', { class: 'panel', style: { marginTop: '12px' } }, h('p', { class: 'stat' }, 'Целей пока нет. Поставьте первую основную цель — двойной тап по холсту или кнопка «+ Основная цель».')));
+      }
+
+      this.wire(canvas, world);
       requestAnimationFrame(() => this.drawLinks());
     },
 
+    /* связь родитель → ребёнок */
     drawLinks() {
-      const canvas = this.section && this.section.querySelector('.mindmap');
-      if (!canvas) return;
-      const svg = canvas.querySelector('.map-links');
-      const box = canvas.getBoundingClientRect();
-      svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
-      svg.setAttribute('width', box.width);
-      svg.setAttribute('height', box.height);
+      const world = this._world;
+      if (!world) return;
+      const svg = world.querySelector('.map-links');
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      const nodes = [...canvas.querySelectorAll('.mm-node')];
+      const nodes = [...world.querySelectorAll('.mm-node')];
       const byId = new Map(nodes.map((n) => [n.dataset.id, n]));
       const addPath = (d) => {
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -2079,36 +2105,180 @@ window.PLANNER_CONFIG = {
         svg.appendChild(p);
       };
       nodes.forEach((n) => {
-        const parent = n.dataset.parent === 'root' ? canvas.querySelector('.mm-root') : byId.get(n.dataset.parent);
+        const parent = n.dataset.parent === 'root' ? null : byId.get(n.dataset.parent);
         if (!parent) return;
-        const a = parent.getBoundingClientRect(), b = n.getBoundingClientRect();
-        addPath(this.curve(a, b, box));
+        const a = parent, b = n;
+        const ax = parseFloat(a.style.left) + a.offsetWidth / 2, ay = parseFloat(a.style.top) + a.offsetHeight / 2;
+        const bx = parseFloat(b.style.left) + b.offsetWidth / 2, by = parseFloat(b.style.top) + b.offsetHeight / 2;
+        const dx = Math.max(30, Math.abs(bx - ax) / 2), sign = bx >= ax ? 1 : -1;
+        addPath('M' + ax + ' ' + ay + ' C' + (ax + dx * sign) + ' ' + ay + ', ' + (bx - dx * sign) + ' ' + by + ', ' + bx + ' ' + by);
       });
     },
-    curve(a, b, box) {
-      const toLeft = b.left >= a.right - 4;
-      const x1 = (toLeft ? a.right : a.left) - box.left, y1 = a.top + a.height / 2 - box.top;
-      const x2 = (toLeft ? b.left : b.right) - box.left, y2 = b.top + b.height / 2 - box.top;
-      const dx = Math.max(24, Math.abs(x2 - x1) / 2);
-      const c1 = toLeft ? x1 + dx : x1 - dx, c2 = toLeft ? x2 - dx : x2 + dx;
-      return 'M' + x1 + ' ' + y1 + ' C' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2;
+
+    /* перемещение холста и узлов */
+    wire(canvas, world) {
+      let mode = null, startX = 0, startY = 0, node = null, baseX = 0, baseY = 0, moved = false;
+      const pointers = new Map();
+      let pinchDist = 0, pinchScale = 1;
+
+      const toWorld = (clientX, clientY) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (clientX - r.left - this.tx) / this.scale, y: (clientY - r.top - this.ty) / this.scale };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+          const [p1, p2] = [...pointers.values()];
+          pinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          pinchScale = this.scale;
+          mode = 'pinch';
+          return;
+        }
+        const nodeEl = e.target.closest('.mm-node');
+        moved = false;
+        if (nodeEl && !e.target.closest('button, input')) {
+          node = nodeEl;
+          mode = 'node';
+          const g = Store.state.goals.find((x) => x.id === nodeEl.dataset.id);
+          baseX = g ? (g.x || 0) : 0;
+          baseY = g ? (g.y || 0) : 0;
+        } else {
+          mode = 'pan';
+        }
+        startX = e.clientX; startY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!mode) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (mode === 'pinch' && pointers.size >= 2) {
+          const [p1, p2] = [...pointers.values()];
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          if (pinchDist > 0) {
+            const r = canvas.getBoundingClientRect();
+            const midX = (p1.x + p2.x) / 2 - r.left, midY = (p1.y + p2.y) / 2 - r.top;
+            this.setScale(Math.max(0.3, Math.min(2.5, pinchScale * dist / pinchDist)), midX, midY);
+          }
+          return;
+        }
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+        if (mode === 'pan') {
+          this.tx += dx; this.ty += dy;
+          startX = e.clientX; startY = e.clientY;
+          world.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.scale + ')';
+        } else if (mode === 'node' && node) {
+          const g = Store.state.goals.find((x) => x.id === node.dataset.id);
+          if (g) {
+            g.x = Math.round(baseX + dx / this.scale);
+            g.y = Math.round(baseY + dy / this.scale);
+            node.style.left = g.x + 'px';
+            node.style.top = g.y + 'px';
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2 && mode === 'pinch') mode = null;
+        if (mode === 'node') {
+          const g = Store.state.goals.find((x) => x.id === node.dataset.id);
+          if (g) { g.updatedAt = nowISO(); Store.commit(); }
+          else this.render();
+        }
+        if (mode === 'pan') {
+          if (!moved && !e.target.closest('.mm-node')) {
+            const now = Date.now();
+            if (Mind._lastTap && now - Mind._lastTap.t < 350 && Math.hypot(e.clientX - Mind._lastTap.x, e.clientY - Mind._lastTap.y) < 30) {
+              const p = toWorld(e.clientX, e.clientY);
+              Mind._lastTap = null;
+              GoalModal.open(null, null, Mind.filter || '', { x: Math.round(p.x), y: Math.round(p.y) });
+            } else {
+              Mind._lastTap = { t: now, x: e.clientX, y: e.clientY };
+              this.selected = null;
+              this.render();
+            }
+          }
+        }
+        if (mode !== 'pinch') mode = null;
+        node = null;
+      });
+
+      /* клик по узлу — выбор */
+      canvas.addEventListener('click', (e) => {
+        const nodeEl = e.target.closest('.mm-node');
+        if (nodeEl && !e.target.closest('button, input')) {
+          this.selected = this.selected === nodeEl.dataset.id ? null : nodeEl.dataset.id;
+          this.render();
+        }
+      });
+
+      /* двойной тап по пустому месту — новая основная цель */
+      canvas.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.mm-node')) return;
+        const p = toWorld(e.clientX, e.clientY);
+        GoalModal.open(null, null, this.filter || '', { x: Math.round(p.x), y: Math.round(p.y) });
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const r = canvas.getBoundingClientRect();
+          this.setScale(this.scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top);
+        } else {
+          this.tx -= e.deltaX; this.ty -= e.deltaY;
+          world.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.scale + ')';
+        }
+      }, { passive: false });
+    },
+
+    setScale(scale, cx, cy) {
+      const world = this._world;
+      if (!world) return;
+      const prev = this.scale;
+      this.scale = scale;
+      this.tx = cx - (cx - this.tx) * (scale / prev);
+      this.ty = cy - (cy - this.ty) * (scale / prev);
+      world.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.scale + ')';
+    },
+    zoom(factor) {
+      const canvas = this.section.querySelector('.map-canvas');
+      const r = canvas.getBoundingClientRect();
+      this.setScale(Math.max(0.3, Math.min(2.5, this.scale * factor)), r.width / 2, r.height / 2);
+    },
+
+    removeGoal(g) {
+      const ids = new Set([g.id]);
+      let grew = true;
+      while (grew) { grew = false; Store.state.goals.forEach((x) => { if (x.parentId && ids.has(x.parentId) && !ids.has(x.id)) { ids.add(x.id); grew = true; } }); }
+      Store.state.goals = Store.state.goals.filter((x) => !ids.has(x.id));
+      this.selected = null;
+      Store.commit();
+      toast('Цель удалена');
     },
   };
 
   /* ---------- Карточка цели ---------- */
   const GoalModal = {
-    open(goal, parentId, category) {
+    open(goal, parentId, category, pos) {
       const isNew = !goal;
       const d = goal ? Object.assign({}, goal) : {
         id: uid(), title: '', parentId: parentId || null, category: category || '',
+        x: pos ? pos.x : undefined, y: pos ? pos.y : undefined,
         spaceId: Store.state.settings.currentSpace || '', done: false, note: '', createdAt: nowISO(), updatedAt: nowISO(),
       };
       const title = h('input', { type: 'text', placeholder: 'Название цели или шага', value: d.title, required: true });
       const cat = h('input', { type: 'text', list: 'goal-cats', placeholder: 'Категория: Здоровье, Работа, Проект…', value: d.category || '' });
       const datalist = h('datalist', { id: 'goal-cats' }, (Store.state.settings.goalCategories || []).map((c) => h('option', { value: c.name })));
       const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '', oninput: (e) => { d.note = e.target.value; } });
-      const parent = h('select', { onchange: (e) => { d.parentId = e.target.value || null; } },
-        h('option', { value: '' }, '— верхний уровень —'),
+      const parent = h('select', { onchange: (e) => {
+        d.parentId = e.target.value || null;
+        const p = Store.state.goals.find((x) => x.id === d.parentId);
+        if (p) { const spot = Mind.spotNear(p); d.x = spot.x; d.y = spot.y; }
+      } },
+        h('option', { value: '' }, '— основная цель —'),
         Store.state.goals.filter((g) => g.id !== d.id).map((g) => h('option', { value: g.id, selected: g.id === d.parentId }, g.title)));
       const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
         e.preventDefault();
@@ -2119,6 +2289,7 @@ window.PLANNER_CONFIG = {
           const list = Store.state.settings.goalCategories || (Store.state.settings.goalCategories = []);
           if (!list.some((c) => c.name === d.category)) list.push({ name: d.category, color: PALETTE[list.length % PALETTE.length] });
         }
+        if (d.x == null) { const spot = d.parentId ? Mind.spotNear({ id: d.parentId, x: d.x || WORLD / 2, y: d.y || WORLD / 2 }) : Mind.freeSpot(); d.x = spot.x; d.y = spot.y; }
         d.updatedAt = nowISO();
         if (isNew) Store.state.goals.push(d); else Object.assign(goal, d);
         Store.commit(); Modal.close(); toast(isNew ? 'Цель добавлена' : 'Сохранено');
@@ -2130,20 +2301,14 @@ window.PLANNER_CONFIG = {
         h('label', { class: 'field' }, 'Входит в', parent),
         h('label', { class: 'field' }, 'Заметка', note),
         h('div', { class: 'modal-actions' },
-          isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
-            const ids = new Set([goal.id]);
-            let grew = true;
-            while (grew) { grew = false; Store.state.goals.forEach((g) => { if (g.parentId && ids.has(g.parentId) && !ids.has(g.id)) { ids.add(g.id); grew = true; } }); }
-            Store.state.goals = Store.state.goals.filter((g) => !ids.has(g.id));
-            Store.commit(); Modal.close(); toast('Цель удалена');
-          } }, icon('trash', 14), 'Удалить'),
+          isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => { Mind.removeGoal(goal); Modal.close(); } }, icon('trash', 14), 'Удалить'),
           h('span', { class: 'spacer' }),
           h('button', { type: 'submit', class: 'primary' }, isNew ? 'Добавить' : 'Сохранить')));
       Modal.open(form);
     },
   };
 
-  window.Goals = Goals;
+  window.Goals = Mind;
   window.GoalModal = GoalModal;
 })();
 
