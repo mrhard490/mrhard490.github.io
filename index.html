@@ -2795,7 +2795,7 @@ window.PLANNER_CONFIG = {
           h('span', { class: 'space-name' }, name),
           h('span', { class: 'group-arrow' + (expanded ? '' : ' closed') }));
         const block = h('div', { class: 'space-block' }, btn);
-        if (expanded) block.append(menu);
+        if (expanded) { menu.classList.remove('hidden'); block.append(menu); }
         return block;
       };
       box.append(build('', 'Все пространства', null));
