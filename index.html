@@ -2647,7 +2647,7 @@ window.PLANNER_CONFIG = {
       s.append(h('p', { class: 'page-sub' }, 'Синхронизация, внешний вид, пространства и данные — всё собрано здесь.'));
 
       /* --- 1. Синхронизация --- */
-      const info = statusInfo();
+      const info = Sync.statusInfo();
       const tokenInput = h('input', { type: 'password', placeholder: 'Ключ синхронизации', value: Sync.token(), autocomplete: 'off' });
       const toggle = h('button', { type: 'button', class: 'ghost', onclick: () => {
         tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
@@ -3223,6 +3223,7 @@ window.PLANNER_CONFIG = {
   };
 
   Sync.subscribe(renderSyncUI);
+  Sync.statusInfo = statusInfo;
   window.Sync = Sync;
   window.AccountModal = AccountModal;
   window.HistoryModal = HistoryModal;
