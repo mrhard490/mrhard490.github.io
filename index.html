@@ -463,6 +463,13 @@ select option { background: var(--bg-2); color: var(--text); }
 .module-menu { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0 8px; padding-left: 10px; border-left: 1px solid var(--line); }
 .space-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* мелочи меню */
+.space-item { font-size: 14px; }
+.space-item .space-name { font-size: 14px; }
+.space-item .space-badge { width: 20px; height: 20px; border-radius: 6px; }
+.nav-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-item .badge { flex: none; }
+
 </style>
 </head>
 <body>
@@ -1203,12 +1210,12 @@ window.PLANNER_CONFIG = {
         : Object.assign({ id: uid(), title: '', column: 'inbox', projectId: '', priority: 2, due: '', done: false, sub: [], createdAt: nowISO(), updatedAt: nowISO() }, defaults || {});
 
       const title = h('input', { type: 'text', placeholder: 'Название задачи', value: d.title, required: true });
-      const project = h('select', { onchange: (e) => { d.projectId = e.target.value; } },
+      const project = h('select', { 'aria-label': 'Проект', onchange: (e) => { d.projectId = e.target.value; } },
         h('option', { value: '' }, 'Без проекта'),
         st.projects.map((p) => h('option', { value: p.id, selected: p.id === d.projectId }, p.name)));
-      const column = h('select', { onchange: (e) => { d.column = e.target.value; } },
+      const column = h('select', { 'aria-label': 'Колонка', onchange: (e) => { d.column = e.target.value; } },
         COLUMNS.map((c) => h('option', { value: c.id, selected: c.id === d.column }, c.name)));
-      const priority = h('select', { onchange: (e) => { d.priority = +e.target.value; } },
+      const priority = h('select', { 'aria-label': 'Приоритет', onchange: (e) => { d.priority = +e.target.value; } },
         Store.PRIORITIES.map((p) => h('option', { value: p.v, selected: p.v === d.priority }, p.name)));
       const due = h('input', { type: 'date', value: d.due || '', onchange: (e) => { d.due = e.target.value; } });
 
@@ -1244,9 +1251,9 @@ window.PLANNER_CONFIG = {
       } },
         h('div', { class: 'modal-head' }, title, h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
         h('div', { class: 'form-grid' },
-          h('label', { class: 'field' }, 'Проект', project),
-          h('label', { class: 'field' }, 'Колонка', column),
-          h('label', { class: 'field' }, 'Приоритет', priority),
+          h('div', { class: 'field' }, 'Проект', project),
+          h('div', { class: 'field' }, 'Колонка', column),
+          h('div', { class: 'field' }, 'Приоритет', priority),
           h('label', { class: 'field' }, 'Дата', due)),
         h('div', { class: 'field' }, h('span', null, 'Цели (подзадачи)'), subList),
         h('div', { class: 'modal-actions' },
@@ -1509,7 +1516,7 @@ window.PLANNER_CONFIG = {
       };
       renderChips();
 
-      const status = h('select', { onchange: (e) => { d.status = e.target.value; } },
+      const status = h('select', { 'aria-label': 'Статус', onchange: (e) => { d.status = e.target.value; } },
         Store.STATUSES.map((s) => h('option', { value: s.v, selected: s.v === d.status }, s.name)));
       const notes = h('textarea', { rows: 2, placeholder: 'Заметки (необязательно)', value: d.notes || '', oninput: (e) => { d.notes = e.target.value; } });
 
@@ -1543,7 +1550,7 @@ window.PLANNER_CONFIG = {
         h('div', { class: 'field' }, 'Дата окончания', h('div', { class: 'field-row' }, ed, et)),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field full' }, 'Сфера', chips),
-          h('label', { class: 'field' }, 'Статус', status),
+          h('div', { class: 'field' }, 'Статус', status),
           h('label', { class: 'field' }, 'Цвет', colorInput)),
         h('div', { class: 'field' }, 'Заметки', notes),
         actions);
@@ -1917,7 +1924,7 @@ window.PLANNER_CONFIG = {
       };
       const title = h('input', { type: 'text', placeholder: 'Название цели или шага', value: d.title, required: true });
       const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '', oninput: (e) => { d.note = e.target.value; } });
-      const parent = h('select', { onchange: (e) => { d.parentId = e.target.value || null; } },
+      const parent = h('select', { 'aria-label': 'Входит в', onchange: (e) => { d.parentId = e.target.value || null; } },
         h('option', { value: '' }, '— верхний уровень —'),
         Store.state.goals.filter((g) => g.id !== d.id).map((g) => h('option', { value: g.id, selected: g.id === d.parentId }, g.title)));
       const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
@@ -1930,7 +1937,7 @@ window.PLANNER_CONFIG = {
       } },
         h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новая цель' : 'Цель'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
         h('label', { class: 'field' }, 'Название', title),
-        h('label', { class: 'field' }, 'Входит в', parent),
+        h('div', { class: 'field' }, 'Входит в', parent),
         h('label', { class: 'field' }, 'Заметка', note),
         h('div', { class: 'modal-actions' },
           isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
@@ -2574,7 +2581,7 @@ window.PLANNER_CONFIG = {
       const title = h('input', { type: 'text', placeholder: 'Например: встреча со Светой', required: true });
       const date = h('input', { type: 'date', value: D.ymd(D.addDays(new Date(), 1)), required: true });
       const time = h('input', { type: 'time', value: '14:00', required: true });
-      const dur = h('select', {}, [30, 60, 90, 120, 180].map((m) => h('option', { value: m, selected: m === 60 }, m >= 60 ? (m / 60) + ' ч' : m + ' мин')));
+      const dur = h('select', { 'aria-label': 'Длительность' }, [30, 60, 90, 120, 180].map((m) => h('option', { value: m, selected: m === 60 }, m >= 60 ? (m / 60) + ' ч' : m + ' мин')));
       const notes = h('input', { type: 'text', placeholder: 'От кого или заметка (необязательно)' });
       const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
         e.preventDefault();
@@ -2594,7 +2601,7 @@ window.PLANNER_CONFIG = {
         h('div', { class: 'form-grid' },
           h('label', { class: 'field' }, 'Дата', date),
           h('label', { class: 'field' }, 'Время', time),
-          h('label', { class: 'field' }, 'Длительность', dur)),
+          h('div', { class: 'field' }, 'Длительность', dur)),
         h('label', { class: 'field' }, 'Заметка', notes),
         h('div', { class: 'modal-actions' }, h('span', { class: 'spacer' }), h('button', { type: 'submit', class: 'primary' }, 'Добавить запрос')));
       Modal.open(form);
