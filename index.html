@@ -515,6 +515,18 @@ select option { background: var(--bg-2); color: var(--text); }
   .map-node.level-3 { margin-left: 44px; }
 }
 
+/* связи майнд мап — крупнее и заметнее */
+.map-links path { stroke: rgba(170,160,255,.45); stroke-width: 2.5; fill: none; }
+.map-cat { gap: 40px; }
+.map-node.level-2 { margin-left: 56px; }
+.map-node.level-3 { margin-left: 112px; }
+.map-children { margin-top: 12px; gap: 12px; }
+@media (max-width: 640px) {
+  .map-cat { gap: 14px; }
+  .map-node.level-2 { margin-left: 28px; }
+  .map-node.level-3 { margin-left: 56px; }
+}
+
 </style>
 </head>
 <body>
@@ -1995,24 +2007,18 @@ window.PLANNER_CONFIG = {
       svg.setAttribute('width', box.width);
       svg.setAttribute('height', box.height);
       const paths = [];
+      const drawBranch = (branch, parentRect) => {
+        const row = branch.querySelector(':scope > .map-node');
+        if (!row) return;
+        const rect = row.getBoundingClientRect();
+        if (parentRect) paths.push(this.curve(parentRect, rect, box));
+        branch.querySelectorAll(':scope > .map-children > .map-branch').forEach((kid) => drawBranch(kid, rect));
+      };
       canvas.querySelectorAll('.map-cat').forEach((cat) => {
-        const catNode = cat.querySelector('.map-cat-node');
-        const a = catNode.getBoundingClientRect();
-        cat.querySelectorAll(':scope > .map-branches > .map-branch > .map-node').forEach((child) => {
-          paths.push(this.curve(a, child.getBoundingClientRect(), box));
-          this.linkInside(child, box, paths);
-        });
+        const catRect = cat.querySelector('.map-cat-node').getBoundingClientRect();
+        cat.querySelectorAll(':scope > .map-branches > .map-branch').forEach((b) => drawBranch(b, catRect));
       });
       svg.innerHTML = paths.join('');
-    },
-    linkInside(branch, box, paths) {
-      const parent = branch.querySelector(':scope > .map-node');
-      if (!parent) return;
-      const a = parent.getBoundingClientRect();
-      branch.querySelectorAll(':scope > .map-children > .map-branch > .map-node').forEach((child) => {
-        paths.push(this.curve(a, child.getBoundingClientRect(), box));
-        this.linkInside(child, box, paths);
-      });
     },
     curve(a, b, box) {
       const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
