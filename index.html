@@ -574,6 +574,11 @@ select option { background: var(--bg-2); color: var(--text); }
 .map-hint { margin-top: 8px; }
 .primary-chip { border-color: var(--accent) !important; color: var(--accent) !important; }
 
+/* соединение целей перетаскиванием */
+.mm-node.drop-target { outline: 2px dashed var(--green); outline-offset: 3px; }
+.primary-tool { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 18px; }
+.primary-tool:hover { background: var(--accent); color: #fff; }
+
 </style>
 </head>
 <body>
@@ -2089,19 +2094,21 @@ window.PLANNER_CONFIG = {
           h('input', { type: 'checkbox', checked: !!g.done, title: 'Достигнута', onchange: (e) => { g.done = e.target.checked; g.updatedAt = nowISO(); Store.commit(); } }),
           h('span', { class: 'goal-ring' + (pct >= 100 && p.total ? ' full' : ''), style: { '--p': String(pct) }, title: p.total ? p.done + ' из ' + p.total : '' }, h('i')),
           h('span', { class: 'mm-title', title: g.title }, g.title),
+          h('button', { type: 'button', class: 'mm-add', title: 'Добавить ветвь', onclick: (ev) => { ev.stopPropagation(); const p2 = this.spotNear(g); GoalModal.open(null, g.id, g.category || '', p2); } }, icon('plus', 12)),
           this.selected === g.id ? h('div', { class: 'mm-actions' },
-            h('button', { type: 'button', class: 'mm-add', title: 'Добавить дочернюю цель', onclick: () => { const p2 = this.spotNear(g); GoalModal.open(null, g.id, g.category || '', p2); } }, icon('plus', 12)),
-            h('button', { type: 'button', class: 'mm-add', title: 'Изменить', onclick: () => GoalModal.open(g, g.parentId, g.category || '') }, icon('task', 12)),
-            h('button', { type: 'button', class: 'mm-add', title: 'Удалить', onclick: () => this.removeGoal(g) }, icon('trash', 12))) : null);
+            h('button', { type: 'button', class: 'mm-add', title: 'Изменить', onclick: (ev) => { ev.stopPropagation(); GoalModal.open(g, g.parentId, g.category || ''); } }, icon('task', 12)),
+            g.parentId ? h('button', { type: 'button', class: 'mm-add', title: 'Сделать основной', onclick: (ev) => { ev.stopPropagation(); g.parentId = null; g.updatedAt = nowISO(); Store.commit(); toast('Цель стала основной'); } }, icon('board', 12)) : null,
+            h('button', { type: 'button', class: 'mm-add', title: 'Удалить', onclick: (ev) => { ev.stopPropagation(); this.removeGoal(g); } }, icon('trash', 12))) : null);
         world.append(node);
       });
 
       /* управление холстом */
       const tools = h('div', { class: 'map-tools' },
+        h('button', { type: 'button', class: 'mm-tool primary-tool', title: 'Новая основная цель', onclick: () => { const canvas2 = this.section.querySelector('.map-canvas'); const r = canvas2.getBoundingClientRect(); const x = Math.round((r.width / 2 - this.tx) / this.scale), y = Math.round((r.height / 2 - this.ty) / this.scale); GoalModal.open(null, null, this.filter || '', { x, y }); } }, icon('plus', 18)),
         h('button', { type: 'button', class: 'mm-tool', title: 'Приблизить', onclick: () => this.zoom(1.2) }, icon('plus', 14)),
         h('button', { type: 'button', class: 'mm-tool', title: 'Отдалить', onclick: () => this.zoom(1 / 1.2) }, icon('x', 14)),
         h('button', { type: 'button', class: 'mm-tool', title: 'Показать всё', onclick: () => { this._userMoved = false; this.fitView(); this.applyTransform(); } }, icon('board', 14)));
-      s.append(h('div', { class: 'map-wrap' }, canvas, tools), h('p', { class: 'stat map-hint' }, 'Холст можно двигать мышью или пальцем, масштаб — кнопками. Двойной тап по пустому месту — новая основная цель.'));
+      s.append(h('div', { class: 'map-wrap' }, canvas, tools), h('p', { class: 'stat map-hint' }, 'Холст двигается мышью или пальцем. Перетащите цель на другую — они соединятся ветвью. Двойной тап по пустому месту — новая основная цель.'));
 
       if (!shown.length) {
         s.append(h('div', { class: 'panel', style: { marginTop: '12px' } }, h('p', { class: 'stat' }, 'Целей пока нет. Поставьте первую основную цель — двойной тап по холсту или кнопка «+ Основная цель».')));
@@ -2201,6 +2208,11 @@ window.PLANNER_CONFIG = {
             node.style.left = g.x + 'px';
             node.style.top = g.y + 'px';
           }
+          /* подсветка цели, на которую можно «повесить» текущую */
+          document.querySelectorAll('.mm-node.drop-target').forEach((n) => n.classList.remove('drop-target'));
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const over = el && el.closest ? el.closest('.mm-node') : null;
+          if (over && over !== node && g && !this.isDescendant(over.dataset.id, g.id)) over.classList.add('drop-target');
         }
       });
 
@@ -2209,8 +2221,21 @@ window.PLANNER_CONFIG = {
         if (pointers.size < 2 && mode === 'pinch') mode = null;
         if (mode === 'node') {
           const g = Store.state.goals.find((x) => x.id === node.dataset.id);
-          if (g) { g.updatedAt = nowISO(); Store.commit(); }
-          else this.render();
+          if (moved && g) {
+            /* отпустили на другой цели — соединяем */
+            const el = document.elementFromPoint(e.clientX, e.clientY);
+            const over = el && el.closest ? el.closest('.mm-node') : null;
+            const target = over ? Store.state.goals.find((x) => x.id === over.dataset.id) : null;
+            if (target && target.id !== g.id && !this.isDescendant(target.id, g.id)) {
+              g.parentId = target.id;
+              const spot = this.spotNear(target);
+              g.x = spot.x; g.y = spot.y;
+              toast('Цели соединены');
+            }
+            g.updatedAt = nowISO();
+            Store.commit();
+          }
+          document.querySelectorAll('.mm-node.drop-target').forEach((n) => n.classList.remove('drop-target'));
         }
         if (mode === 'pan') {
           if (!moved && !e.target.closest('.mm-node')) {
@@ -2272,6 +2297,15 @@ window.PLANNER_CONFIG = {
       const r = canvas.getBoundingClientRect();
       this._userMoved = true;
       this.setScale(Math.max(0.3, Math.min(2.5, this.scale * factor)), r.width / 2, r.height / 2);
+    },
+
+    isDescendant(id, maybeAncestor) {
+      let g = Store.state.goals.find((x) => x.id === id);
+      while (g && g.parentId) {
+        if (g.parentId === maybeAncestor) return true;
+        g = Store.state.goals.find((x) => x.id === g.parentId);
+      }
+      return false;
     },
 
     removeGoal(g) {
