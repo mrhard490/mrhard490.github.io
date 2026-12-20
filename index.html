@@ -579,6 +579,17 @@ select option { background: var(--bg-2); color: var(--text); }
 .primary-tool { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 18px; }
 .primary-tool:hover { background: var(--accent); color: #fff; }
 
+/* линии связей заметнее */
+.map-links path { stroke: rgba(160,150,255,.8); stroke-width: 3; stroke-linecap: round; }
+.map-links path.hot { stroke: var(--accent); stroke-width: 4.5; }
+.mindmap .map-links path { stroke: rgba(160,150,255,.8); stroke-width: 3; }
+
+/* выбор цели для соединения */
+.connect-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; margin: 8px 0; }
+.connect-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--text); text-align: left; font-size: 13px; }
+.connect-row:hover { border-color: var(--accent); background: rgba(124,108,244,.12); }
+.connect-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -738,6 +749,7 @@ window.PLANNER_CONFIG = {
     cloudAlert: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M12 11v3M12 17h.01"/>',
     history: '<path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/>',
     more: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
     refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.5 15"/>',
   };
@@ -2096,8 +2108,10 @@ window.PLANNER_CONFIG = {
           h('span', { class: 'mm-title', title: g.title }, g.title),
           h('button', { type: 'button', class: 'mm-add', title: 'Добавить ветвь', onclick: (ev) => { ev.stopPropagation(); const p2 = this.spotNear(g); GoalModal.open(null, g.id, g.category || '', p2); } }, icon('plus', 12)),
           this.selected === g.id ? h('div', { class: 'mm-actions' },
+            h('button', { type: 'button', class: 'mm-add', title: 'Добавить ветвь', onclick: (ev) => { ev.stopPropagation(); const p2 = this.spotNear(g); GoalModal.open(null, g.id, g.category || '', p2); } }, icon('plus', 12)),
             h('button', { type: 'button', class: 'mm-add', title: 'Изменить', onclick: (ev) => { ev.stopPropagation(); GoalModal.open(g, g.parentId, g.category || ''); } }, icon('task', 12)),
-            g.parentId ? h('button', { type: 'button', class: 'mm-add', title: 'Сделать основной', onclick: (ev) => { ev.stopPropagation(); g.parentId = null; g.updatedAt = nowISO(); Store.commit(); toast('Цель стала основной'); } }, icon('board', 12)) : null,
+            h('button', { type: 'button', class: 'mm-add', title: 'Соединить с целью', onclick: (ev) => { ev.stopPropagation(); this.connectVia(g); } }, icon('link', 12)),
+            g.parentId ? h('button', { type: 'button', class: 'mm-add', title: 'Отсоединить (сделать основной)', onclick: (ev) => { ev.stopPropagation(); g.parentId = null; g.updatedAt = nowISO(); Store.commit(); toast('Цель отделена'); } }, icon('board', 12)) : null,
             h('button', { type: 'button', class: 'mm-add', title: 'Удалить', onclick: (ev) => { ev.stopPropagation(); this.removeGoal(g); } }, icon('trash', 12))) : null);
         world.append(node);
       });
@@ -2108,7 +2122,7 @@ window.PLANNER_CONFIG = {
         h('button', { type: 'button', class: 'mm-tool', title: 'Приблизить', onclick: () => this.zoom(1.2) }, icon('plus', 14)),
         h('button', { type: 'button', class: 'mm-tool', title: 'Отдалить', onclick: () => this.zoom(1 / 1.2) }, icon('x', 14)),
         h('button', { type: 'button', class: 'mm-tool', title: 'Показать всё', onclick: () => { this._userMoved = false; this.fitView(); this.applyTransform(); } }, icon('board', 14)));
-      s.append(h('div', { class: 'map-wrap' }, canvas, tools), h('p', { class: 'stat map-hint' }, 'Холст двигается мышью или пальцем. Перетащите цель на другую — они соединятся ветвью. Двойной тап по пустому месту — новая основная цель.'));
+      s.append(h('div', { class: 'map-wrap' }, canvas, tools), h('p', { class: 'stat map-hint' }, 'Холст двигается мышью или пальцем. Перетащите цель на другую — они соединятся линией (или кнопка «Соединить» на выбранной цели). Двойной тап по пустому месту — новая основная цель.'));
 
       if (!shown.length) {
         s.append(h('div', { class: 'panel', style: { marginTop: '12px' } }, h('p', { class: 'stat' }, 'Целей пока нет. Поставьте первую основную цель — двойной тап по холсту или кнопка «+ Основная цель».')));
@@ -2117,6 +2131,7 @@ window.PLANNER_CONFIG = {
       this.wire(canvas, world);
       if (!this._userMoved) this.fitView();
       this.applyTransform();
+      this.drawLinks();
       requestAnimationFrame(() => this.drawLinks());
     },
 
@@ -2128,9 +2143,10 @@ window.PLANNER_CONFIG = {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       const nodes = [...world.querySelectorAll('.mm-node')];
       const byId = new Map(nodes.map((n) => [n.dataset.id, n]));
-      const addPath = (d) => {
+      const addPath = (d, hot) => {
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', d);
+        if (hot) p.setAttribute('class', 'hot');
         svg.appendChild(p);
       };
       nodes.forEach((n) => {
@@ -2140,7 +2156,8 @@ window.PLANNER_CONFIG = {
         const ax = parseFloat(a.style.left) + a.offsetWidth / 2, ay = parseFloat(a.style.top) + a.offsetHeight / 2;
         const bx = parseFloat(b.style.left) + b.offsetWidth / 2, by = parseFloat(b.style.top) + b.offsetHeight / 2;
         const dx = Math.max(30, Math.abs(bx - ax) / 2), sign = bx >= ax ? 1 : -1;
-        addPath('M' + ax + ' ' + ay + ' C' + (ax + dx * sign) + ' ' + ay + ', ' + (bx - dx * sign) + ' ' + by + ', ' + bx + ' ' + by);
+        const hot = this.selected === n.dataset.id || this.selected === n.dataset.parent;
+        addPath('M' + ax + ' ' + ay + ' C' + (ax + dx * sign) + ' ' + ay + ', ' + (bx - dx * sign) + ' ' + by + ', ' + bx + ' ' + by, hot);
       });
     },
 
@@ -2169,6 +2186,8 @@ window.PLANNER_CONFIG = {
         if (nodeEl && !e.target.closest('button, input')) {
           node = nodeEl;
           mode = 'node';
+          /* пока тащим, узел не должен сам себе мешать определить цель под ним */
+          node.style.pointerEvents = 'none';
           const g = Store.state.goals.find((x) => x.id === nodeEl.dataset.id);
           baseX = g ? (g.x || 0) : 0;
           baseY = g ? (g.y || 0) : 0;
@@ -2176,7 +2195,7 @@ window.PLANNER_CONFIG = {
           mode = 'pan';
         }
         startX = e.clientX; startY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* синтетические события */ }
       });
 
       canvas.addEventListener('pointermove', (e) => {
@@ -2207,6 +2226,7 @@ window.PLANNER_CONFIG = {
             g.y = Math.round(baseY + dy / this.scale);
             node.style.left = g.x + 'px';
             node.style.top = g.y + 'px';
+            this.drawLinks();
           }
           /* подсветка цели, на которую можно «повесить» текущую */
           document.querySelectorAll('.mm-node.drop-target').forEach((n) => n.classList.remove('drop-target'));
@@ -2237,6 +2257,7 @@ window.PLANNER_CONFIG = {
           }
           document.querySelectorAll('.mm-node.drop-target').forEach((n) => n.classList.remove('drop-target'));
         }
+        if (node) node.style.pointerEvents = '';
         if (mode === 'pan') {
           if (!moved && !e.target.closest('.mm-node')) {
             const now = Date.now();
@@ -2306,6 +2327,31 @@ window.PLANNER_CONFIG = {
         g = Store.state.goals.find((x) => x.id === g.parentId);
       }
       return false;
+    },
+
+    /* соединить цель с другой: выбор главной из списка */
+    connectVia(g) {
+      const all = Store.state.goals.filter(inSpace);
+      const cands = all.filter((x) => x.id !== g.id && x.parentId !== g.id && !this.isDescendant(x.id, g.id));
+      const list = h('div', { class: 'modal modal-narrow' },
+        h('div', { class: 'modal-head' }, h('b', null, 'Соединить цели'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
+        h('p', { class: 'stat' }, 'Выберите главную цель — «' + g.title + '» станет её ветвью и будет соединён с ней линией.'),
+        cands.length ? h('div', { class: 'connect-list' },
+          cands.map((x) => h('button', { type: 'button', class: 'connect-row', onclick: () => {
+            g.parentId = x.id;
+            const spot = this.spotNear(x);
+            g.x = spot.x; g.y = spot.y;
+            g.updatedAt = nowISO();
+            Store.commit(); Modal.close(); toast('Цели соединены');
+          } },
+            h('span', { class: 'dot', style: { background: categoryColor(x.category || 'Без категории') } }),
+            h('span', { class: 'connect-title' }, x.title))))
+          : h('p', { class: 'stat' }, 'Других целей пока нет — создайте ещё одну, чтобы соединить.'),
+        h('div', { class: 'modal-actions' },
+          g.parentId ? h('button', { type: 'button', onclick: () => { g.parentId = null; g.updatedAt = nowISO(); Store.commit(); Modal.close(); toast('Цель отделена'); } }, 'Отсоединить') : null,
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'button', class: 'primary', onclick: () => Modal.close() }, 'Закрыть')));
+      Modal.open(list);
     },
 
     removeGoal(g) {
