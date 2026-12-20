@@ -2672,12 +2672,20 @@ window.PLANNER_CONFIG = {
 
       /* --- 1. Синхронизация --- */
       const info = Sync.statusInfo();
-      const tokenInput = h('input', { type: 'password', placeholder: 'Ключ синхронизации', value: Sync.token(), autocomplete: 'off' });
+      const tokenInput = h('input', { type: 'password', placeholder: 'Ключ синхронизации', value: this._draft !== undefined ? this._draft : Sync.token(), autocomplete: 'off',
+        oninput: (e) => { this._draft = e.target.value; },
+        onchange: (e) => { this._draft = undefined; Sync.saveToken(e.target.value); this.render(); if (Sync.configured()) toast('Ключ сохранён'); } });
       const toggle = h('button', { type: 'button', class: 'ghost', onclick: () => {
         tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
         toggle.textContent = tokenInput.type === 'password' ? 'Показать' : 'Скрыть';
       } }, 'Показать');
-      s.append(h('div', { class: 'panel' },
+      const saveKey = () => {
+        this._draft = undefined;
+        Sync.saveToken(tokenInput.value);
+        this.render();
+        toast(Sync.configured() ? 'Ключ сохранён' : 'Введите ключ');
+      };
+      s.append(h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); saveKey(); } },
         h('div', { class: 'panel-head' }, h('h2', null, icon('cloud', 18), 'Синхронизация'), h('span', { class: 'stat' }, Sync.configured() ? 'GitHub · ' + Sync.repo().split('/')[1] : 'не настроена')),
         h('p', { class: 'stat', style: { marginBottom: '12px' } }, info.text),
         h('div', { class: 'field' }, 'Ключ синхронизации', h('div', { class: 'field-row' }, tokenInput, toggle)),
@@ -2685,8 +2693,8 @@ window.PLANNER_CONFIG = {
           Sync.configured() ? h('button', { type: 'button', class: 'ghost', onclick: () => HistoryModal.open() }, icon('history', 14), 'Копии данных') : null,
           Sync.configured() ? h('button', { type: 'button', class: 'ghost', onclick: async () => { await Sync.run(); this.render(); } }, icon('refresh', 14), 'Синхронизировать') : null,
           h('span', { class: 'spacer' }),
-          Sync.configured() ? h('button', { type: 'button', class: 'ghost', onclick: () => { Sync.clearToken(); this.render(); toast('Синхронизация отключена'); } }, 'Отключить') : null,
-          h('button', { type: 'button', class: 'primary', onclick: () => { Sync.saveToken(tokenInput.value); this.render(); toast(Sync.configured() ? 'Ключ сохранён' : 'Введите ключ'); } }, 'Сохранить'))));
+          Sync.configured() ? h('button', { type: 'button', class: 'ghost', onclick: () => { this._draft = undefined; Sync.clearToken(); this.render(); toast('Синхронизация отключена'); } }, 'Отключить') : null,
+          h('button', { type: 'submit', class: 'primary' }, 'Сохранить'))));
 
       /* --- 2. Оформление --- */
       s.append(h('div', { class: 'panel' },
@@ -3007,9 +3015,29 @@ window.PLANNER_CONFIG = {
 
     /* --- доступ --- */
     configured() { return !!this.token(); },
-    token() { return lsGet(KEY_TOKEN) || ''; },
-    saveToken(t) { lsSet(KEY_TOKEN, String(t || '').trim()); this.base = null; lsDel(KEY_BASE); this.setStatus(this.configured() ? 'anonymous' : 'off'); if (this.configured()) this.run(); },
-    clearToken() { lsDel(KEY_TOKEN); lsDel(KEY_BASE); this.base = null; this.lastSyncAt = null; this.setStatus('off'); },
+    token() {
+      return lsGet(KEY_TOKEN) || (Store.state && Store.state.settings && Store.state.settings.githubToken) || '';
+    },
+    saveToken(t) {
+      const v = String(t || '').trim();
+      lsSet(KEY_TOKEN, v);
+      if (Store.state && Store.state.settings) {
+        Store.state.settings.githubToken = v;   // ключ живёт и в данных планера — переживает очистку браузера
+        Store.commit();
+      }
+      this.base = null;
+      lsDel(KEY_BASE);
+      this.setStatus(this.configured() ? 'anonymous' : 'off');
+      if (this.configured()) this.run();
+    },
+    clearToken() {
+      lsDel(KEY_TOKEN);
+      lsDel(KEY_BASE);
+      this.base = null;
+      this.lastSyncAt = null;
+      if (Store.state && Store.state.settings) { Store.state.settings.githubToken = ''; Store.commit(); }
+      this.setStatus('off');
+    },
     repo() { return (window.PLANNER_CONFIG && PLANNER_CONFIG.dataRepo) || 'mrhard490/planer-data'; },
     loggedIn() { return this.configured(); },
     subscribe(fn) { this._ui.push(fn); },
