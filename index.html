@@ -601,7 +601,7 @@ select option { background: var(--bg-2); color: var(--text); }
     <div class="brand"><div class="logo">✦</div><div><b>GodsPlan</b><small>личный планер</small></div></div>
     <nav class="nav">
       <button class="nav-item" data-view="home" data-icon="board">Главная</button>
-      <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
+      <button class="nav-item" data-view="board" data-icon="task">Gods Plan</button>
       <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
       <p class="nav-title">Приложения</p>
       <div class="space-box" id="spaceBox"></div>
@@ -610,16 +610,10 @@ select option { background: var(--bg-2); color: var(--text); }
           <button type="button" class="nav-title group-title" data-group="goals"><span>Целеполагание</span><span class="group-arrow"></span></button>
           <div class="nav-group-body" data-group-body="goals">
             <button class="nav-item" data-view="goals" data-icon="board">Карта целей</button>
+            <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
+            <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
             <button class="nav-item" data-view="budget" data-icon="clock">Бюджет времени</button>
             <button class="nav-item" data-view="archive" data-icon="task">Архив</button>
-          </div>
-        </div>
-        <div class="nav-group">
-          <button type="button" class="nav-title group-title" data-group="exec"><span>Исполнение</span><span class="group-arrow"></span></button>
-          <div class="nav-group-body" data-group-body="exec">
-            <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
-            <button class="nav-item" data-view="requests" data-icon="bell">Запросы на события</button>
-            <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
           </div>
         </div>
         <div class="nav-group">
@@ -654,7 +648,6 @@ select option { background: var(--bg-2); color: var(--text); }
     <section id="view-analytics" class="view"></section>
     <section id="view-heatmap" class="view"></section>
     <section id="view-agenda" class="view"></section>
-    <section id="view-requests" class="view"></section>
     <section id="view-settings" class="view"></section>
     <section id="view-archive" class="view"></section>
     <section id="view-goals" class="view"></section>
@@ -1144,16 +1137,16 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Доска целей: канбан (Входящие / На этой неделе / Сегодня / Сделано) и список с поиском. */
+/* Доска Gods Plan: канбан (Сегодня / Входящие / На этой неделе / Выполнено) и список с поиском. */
 (function () {
   'use strict';
   const { h, icon, D, Modal, toast } = UI;
 
   const COLUMNS = [
+    { id: 'today', name: 'Сегодня' },
     { id: 'inbox', name: 'Входящие' },
     { id: 'week', name: 'На этой неделе' },
-    { id: 'today', name: 'Сегодня' },
-    { id: 'done', name: 'Сделано' },
+    { id: 'done', name: 'Выполнено' },
   ];
 
   const Board = {
@@ -3003,106 +2996,6 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Запросы на события: предложения времени, которые нужно подтвердить или отклонить. */
-(function () {
-  'use strict';
-  const { h, icon, D, Modal, toast } = UI;
-
-  function inSpace(item) {
-    const cur = Store.state.settings.currentSpace;
-    return !cur || !item.spaceId || item.spaceId === cur;
-  }
-
-  const Requests = {
-    id: 'requests', title: 'Запросы на события', addLabel: 'Запрос',
-    section: null,
-    activate() { Theme.apply(); this.render(); },
-    add() { RequestModal.open(); },
-
-    render() {
-      if (!this.section) return;
-      const st = Store.state;
-      const s = this.section;
-      s.innerHTML = '';
-      const pending = st.events.filter((e) => inSpace(e) && e.status === 'requested').sort((a, b) => (a.start || '').localeCompare(b.start || ''));
-      const decided = st.events.filter((e) => inSpace(e) && e.status !== 'requested' && e.requestedAt).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-
-      s.append(h('p', { class: 'page-sub' }, 'Предложения времени: подтвердите — и событие попадёт в календарь. Отклоните — и оно исчезнет.'));
-
-      const panel = h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, icon('bell', 18), 'Ждут решения'),
-          h('button', { type: 'button', class: 'primary sm', onclick: () => RequestModal.open() }, icon('plus', 14), 'Новый запрос')));
-      if (!pending.length) panel.append(h('p', { class: 'stat' }, 'Запросов пока нет. Добавьте предложение времени — например, «встреча со Светой во вторник после обеда».'));
-      pending.forEach((e) => {
-        const sp = Store.sphere(e.sphereId);
-        panel.append(h('div', { class: 'request-row' },
-          h('span', { class: 'request-icon' }, icon('bell', 15)),
-          h('div', { class: 'home-info' },
-            h('b', null, e.title),
-            h('div', { class: 'stat' }, (D.parse(e.start) ? D.fmtDM(D.parse(e.start)) + ', ' + D.fmtTime(D.parse(e.start)) + '–' + D.fmtTime(D.parse(e.end)) : '') + (e.notes ? ' · ' + e.notes : ''))),
-          h('button', { type: 'button', class: 'primary sm', onclick: () => {
-            e.status = 'confirmed'; e.updatedAt = nowISO(); Store.commit(); toast('Событие подтверждено — смотрите в календаре');
-          } }, icon('check', 14), 'Подтвердить'),
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => {
-            st.events = st.events.filter((x) => x.id !== e.id); Store.commit(); toast('Запрос отклонён');
-          } }, icon('x', 14), 'Отклонить')));
-      });
-      s.append(panel);
-
-      if (decided.length) {
-        const donePanel = h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, icon('check', 18), 'Решённые')));
-        decided.slice(0, 10).forEach((e) => {
-          donePanel.append(h('div', { class: 'request-row' },
-            h('span', { class: 'request-icon' + (e.done ? ' ok' : '') }, icon(e.done ? 'check' : 'calendar', 15)),
-            h('div', { class: 'home-info' }, h('b', null, e.title),
-              h('div', { class: 'stat' }, (D.parse(e.start) ? D.fmtDM(D.parse(e.start)) + ', ' + D.fmtTime(D.parse(e.start)) : '') + ' · ' + (e.status === 'confirmed' ? 'подтверждено' : 'запланировано'))),
-            h('button', { type: 'button', class: 'ghost sm', onclick: () => EventModal.open(e) }, 'Открыть')));
-        });
-        s.append(donePanel);
-      }
-    },
-  };
-
-  /* ---------- Новый запрос ---------- */
-  const RequestModal = {
-    open() {
-      const d = { id: uid(), title: '', start: '', end: '', sphereId: 'work', notes: '', spaceId: Store.state.settings.currentSpace || '' };
-      const title = h('input', { type: 'text', placeholder: 'Например: встреча со Светой', required: true });
-      const date = h('input', { type: 'date', value: D.ymd(D.addDays(new Date(), 1)), required: true });
-      const time = h('input', { type: 'time', value: '14:00', required: true });
-      const dur = h('select', { 'aria-label': 'Длительность' }, [30, 60, 90, 120, 180].map((m) => h('option', { value: m, selected: m === 60 }, m >= 60 ? (m / 60) + ' ч' : m + ' мин')));
-      const notes = h('input', { type: 'text', placeholder: 'От кого или заметка (необязательно)' });
-      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
-        e.preventDefault();
-        const t = title.value.trim();
-        if (!t) { toast('Введите название'); return; }
-        const startD = D.parse(date.value + 'T' + time.value);
-        const endD = new Date(startD.getTime() + (+dur.value || 60) * 60000);
-        Store.state.events.push({
-          id: uid(), title: t, start: D.local(startD), end: D.local(endD), sphereId: d.sphereId,
-          status: 'requested', done: false, remind: 0, color: '', notes: notes.value.trim(), requestedAt: nowISO(),
-          spaceId: d.spaceId, createdAt: nowISO(), updatedAt: nowISO(),
-        });
-        Store.commit(); Modal.close(); toast('Запрос добавлен');
-      } },
-        h('div', { class: 'modal-head' }, h('b', null, 'Новый запрос на событие'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
-        h('label', { class: 'field' }, 'Что планируется', title),
-        h('div', { class: 'form-grid' },
-          h('label', { class: 'field' }, 'Дата', date),
-          h('label', { class: 'field' }, 'Время', time),
-          h('div', { class: 'field' }, 'Длительность', dur)),
-        h('label', { class: 'field' }, 'Заметка', notes),
-        h('div', { class: 'modal-actions' }, h('span', { class: 'spacer' }), h('button', { type: 'submit', class: 'primary' }, 'Добавить запрос')));
-      Modal.open(form);
-    },
-  };
-
-  window.Requests = Requests;
-  window.RequestModal = RequestModal;
-})();
-
-</script>
-<script>
 /* Настройки: синхронизация, оформление, пространства и данные — всё в одном месте. */
 (function () {
   'use strict';
@@ -3760,7 +3653,7 @@ window.PLANNER_CONFIG = {
   const views = {
     home: Home, feed: Feed, analytics: Analytics, heatmap: Heatmap, archive: Archive,
     goals: Goals, board: Board, budget: Budget, calendar: Calendar, habits: Habits,
-    agenda: Agenda, requests: Requests, settings: Settings,
+    agenda: Agenda, settings: Settings,
   };
   const VIEW_KEY = 'moy-planner.view';
   let current = null;
@@ -3793,7 +3686,7 @@ window.PLANNER_CONFIG = {
     more() {
       const box = h('div', { class: 'modal modal-narrow' });
       const items = [
-        ['agenda', 'Задачи и события', 'task'], ['calendar', 'Календарь', 'calendar'], ['requests', 'Запросы', 'bell'],
+        ['agenda', 'Задачи и события', 'task'], ['calendar', 'Календарь', 'calendar'],
         ['feed', 'Лента', 'history'], ['analytics', 'Аналитика', 'budget'], ['heatmap', 'Тепловая карта', 'board'],
         ['goals', 'Карта целей', 'board'], ['budget', 'Бюджет времени', 'clock'], ['archive', 'Архив', 'task'], ['habits', 'Привычки', 'habits'], ['settings', 'Настройки', 'budget'],
       ];
