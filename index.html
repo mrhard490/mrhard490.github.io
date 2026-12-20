@@ -665,6 +665,21 @@ select option { background: var(--bg-2); color: var(--text); }
 .field.check { display: flex; align-items: center; gap: 8px; }
 .sched-block { margin-top: 12px; border-top: 1px solid var(--line-2); padding-top: 8px; }
 
+/* Финансы в стиле CoinKeeper */
+.fin-strip { display: flex; gap: 18px; padding: 12px 4px 14px; border-bottom: 1px solid var(--line-2); margin-bottom: 6px; flex-wrap: wrap; }
+.fin-strip > div { display: flex; flex-direction: column; gap: 2px; }
+.fin-strip b { font-size: 17px; }
+.fin-coin-name { order: -1; }
+.fin-coin-emoji { font-size: 22px; line-height: 1; }
+.fin-coin-sub { color: var(--green); }
+.fin-fab { background: linear-gradient(135deg, #ffd24d, #f0a92e); color: #6b4a00; font-size: 30px; font-weight: 700; }
+.calc-display { justify-content: flex-end; }
+.calc-cur { border-left: 1px solid rgba(255,255,255,.25); padding-left: 12px; margin-left: 6px; align-self: stretch; display: flex; align-items: center; }
+.calc-note-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.calc-note-row .calc-note { flex: 1; margin-bottom: 0; }
+.calc-more { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); color: var(--muted); font-size: 18px; cursor: pointer; }
+.calc-key { border-radius: 50%; }
+
 </style>
 </head>
 <body>
@@ -3183,11 +3198,11 @@ window.PLANNER_CONFIG = {
       const exp = monthSum(key, 'expense');
       const planned = st.debts.reduce((sum, d) => sum + (debtLeft(d) > 0 ? (Number(d.monthly) || 0) : 0), 0);
 
-      /* шапка: три показателя */
-      s.append(h('div', { class: 'fin-cards' },
-        this.card('Баланс', money(balance), 'budget', balance >= 0 ? 'var(--green)' : 'var(--red)'),
-        this.card('Расходы за месяц', money(exp), 'download', 'var(--red)'),
-        this.card('В планах (долги)', money(planned), 'clock', 'var(--accent)')));
+      /* шапка: три показателя в одну строку */
+      s.append(h('div', { class: 'fin-strip' },
+        h('div', null, h('span', { class: 'stat' }, 'Баланс'), h('b', { style: { color: balance >= 0 ? 'var(--green)' : 'var(--red)' } }, money(balance))),
+        h('div', null, h('span', { class: 'stat' }, 'Расходы'), h('b', { style: { color: 'var(--red)' } }, money(exp))),
+        h('div', null, h('span', { class: 'stat' }, 'В планах'), h('b', { style: { color: 'var(--accent)' } }, money(planned)))));
 
       /* доходы */
       const income = st.finCats.filter((c) => c.kind === 'income');
@@ -3217,16 +3232,17 @@ window.PLANNER_CONFIG = {
           return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }));
         })) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте во вкладке «Счета и категории».')));
 
-      /* большая кнопка «+» */
-      s.append(h('button', { type: 'button', class: 'fin-fab', title: 'Добавить операцию', onclick: () => CalcModal.open() }, '+'));
+      /* большая кнопка «$» */
+      s.append(h('button', { type: 'button', class: 'fin-fab', title: 'Добавить операцию', onclick: () => CalcModal.open() }, '$'));
     },
 
-    /* круглый кружок-иконка */
+    /* круглый кружок-иконка: название сверху, сумма снизу */
     coin(name, color, sub1, sub2, onclick, filled) {
+      const m = name.match(/\p{Extended_Pictographic}/u);
       return h('button', { type: 'button', class: 'fin-coin', title: name, onclick },
-        h('span', { class: 'fin-coin-face', style: filled ? { background: color } : { background: (color || 'var(--accent)') + '22', color: color || 'var(--accent)' } },
-          icon('budget', 22)),
         h('span', { class: 'fin-coin-name' }, name),
+        h('span', { class: 'fin-coin-face', style: { background: color || 'var(--accent)', color: '#fff' } },
+          m ? h('b', { class: 'fin-coin-emoji' }, m[0]) : icon('budget', 22)),
         h('span', { class: 'fin-coin-sub' }, sub1),
         sub2 ? h('span', { class: 'fin-coin-sub muted' }, sub2) : null);
     },
@@ -3439,6 +3455,7 @@ window.PLANNER_CONFIG = {
 
       /* заметка */
       const note = h('input', { type: 'text', class: 'calc-note', placeholder: 'Комментарий: Книги, кафе…', value: d.note || '' });
+      const noteMore = h('button', { type: 'button', class: 'calc-more', title: 'Очистить комментарий', onclick: () => { note.value = ''; note.focus(); } }, '⋯');
 
       /* дисплей */
       const display = h('div', { class: 'calc-display' }, h('span', { class: 'calc-expr' }, '0'), h('span', { class: 'calc-cur' }, '₽'));
@@ -3456,13 +3473,13 @@ window.PLANNER_CONFIG = {
         } catch (err) { toast('Неверное выражение'); }
       };
 
-      /* клавиатура */
-      const keys = ['(', ')', 'C', '%', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', ',', '0', '⌫', '+', '='];
+      /* клавиатура: раскладка как в CoinKeeper */
+      const keys = ['(', 'C', '%', '+', '1', '2', '3', '−', '4', '5', '6', '×', '7', '8', '9', '÷', ',', '0', '←', '='];
       const pad = h('div', { class: 'calc-pad' }, keys.map((k) => {
         const cls = 'calc-key' + (k === '=' ? ' eq' : (/^[+\-−×÷]$/.test(k) ? ' op' : ''));
         return h('button', { type: 'button', class: cls, onclick: () => {
           if (k === 'C') { expr = ''; updDisplay(); }
-          else if (k === '⌫') { expr = expr.slice(0, -1); updDisplay(); }
+          else if (k === '←') { expr = expr.slice(0, -1); updDisplay(); }
           else if (k === '=') evaluate();
           else if (k === '%') { const v = Number(expr.replace(',', '.')); if (v) { expr = String(Math.round(v) / 100).replace('.', ','); updDisplay(); } }
           else push(k);
@@ -3505,7 +3522,7 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x')),
           accSel, h('span', { class: 'calc-arrow' }, '›'), catSel, kindTag,
           h('button', { type: 'button', class: 'icon-btn', title: 'Готово', onclick: confirm }, icon('check'))),
-        note, display, pad, foot,
+        h('div', { class: 'calc-note-row' }, note, noteMore), display, pad, foot,
         h('div', { class: 'modal-actions' },
           isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
             st.finTx = st.finTx.filter((x) => x.id !== tx.id);
