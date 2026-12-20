@@ -598,9 +598,8 @@ select option { background: var(--bg-2); color: var(--text); }
     <div class="brand"><div class="logo">✦</div><div><b>GodsPlan</b><small>личный планер</small></div></div>
     <nav class="nav">
       <button class="nav-item" data-view="home" data-icon="board">Главная</button>
-      <button class="nav-item" data-view="feed" data-icon="history">Лента</button>
-      <button class="nav-item" data-view="analytics" data-icon="budget">Аналитика</button>
-      <button class="nav-item" data-view="archive" data-icon="task">Архив</button>
+      <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
+      <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
       <p class="nav-title">Приложения</p>
       <div class="space-box" id="spaceBox"></div>
       <div class="module-menu" id="moduleMenu">
@@ -608,14 +607,13 @@ select option { background: var(--bg-2); color: var(--text); }
           <button type="button" class="nav-title group-title" data-group="goals"><span>Целеполагание</span><span class="group-arrow"></span></button>
           <div class="nav-group-body" data-group-body="goals">
             <button class="nav-item" data-view="goals" data-icon="board">Карта целей</button>
-            <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
             <button class="nav-item" data-view="budget" data-icon="clock">Бюджет времени</button>
+            <button class="nav-item" data-view="archive" data-icon="task">Архив</button>
           </div>
         </div>
         <div class="nav-group">
           <button type="button" class="nav-title group-title" data-group="exec"><span>Исполнение</span><span class="group-arrow"></span></button>
           <div class="nav-group-body" data-group-body="exec">
-            <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
             <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
             <button class="nav-item" data-view="requests" data-icon="bell">Запросы на события</button>
             <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
@@ -626,6 +624,7 @@ select option { background: var(--bg-2); color: var(--text); }
           <button type="button" class="nav-title group-title" data-group="analytics"><span>Аналитика</span><span class="group-arrow"></span></button>
           <div class="nav-group-body" data-group-body="analytics">
             <button class="nav-item" data-view="heatmap" data-icon="board">Тепловая карта</button>
+            <button class="nav-item" data-view="feed" data-icon="history">Лента</button>
             <button class="nav-item" data-view="analytics" data-icon="budget">Аналитика</button>
           </div>
         </div>
@@ -3766,7 +3765,7 @@ window.PLANNER_CONFIG = {
       const items = [
         ['agenda', 'Задачи и события', 'task'], ['calendar', 'Календарь', 'calendar'], ['requests', 'Запросы', 'bell'],
         ['feed', 'Лента', 'history'], ['analytics', 'Аналитика', 'budget'], ['heatmap', 'Тепловая карта', 'board'],
-        ['archive', 'Архив', 'task'], ['goals', 'Карта целей', 'board'], ['budget', 'Бюджет времени', 'clock'], ['habits', 'Привычки', 'habits'], ['settings', 'Настройки', 'budget'],
+        ['goals', 'Карта целей', 'board'], ['budget', 'Бюджет времени', 'clock'], ['archive', 'Архив', 'task'], ['habits', 'Привычки', 'habits'], ['settings', 'Настройки', 'budget'],
       ];
       box.append(h('div', { class: 'modal-head' }, h('b', null, 'Все разделы'), h('button', { type: 'button', class: 'icon-btn', onclick: () => Modal.close() }, icon('x'))),
         h('div', { class: 'more-grid' }, items.map(([id, name, ico]) => h('button', { type: 'button', class: 'more-item' + (current === id ? ' active' : ''), onclick: () => { Modal.close(); App.show(id); } }, icon(ico, 18), name))),
