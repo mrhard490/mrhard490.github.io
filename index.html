@@ -2018,7 +2018,10 @@ window.PLANNER_CONFIG = {
       const canvasH = Math.max(420, layoutL.height, layoutR.height);
       const yOf = (layout, key) => (canvasH - layout.height) / 2 + (layout.pos.get(key) || 0);
 
-      const canvas = h('div', { class: 'mindmap', style: { height: canvasH + 'px' } }, h('svg', { class: 'map-links' }));
+      const canvas = h('div', { class: 'mindmap', style: { height: canvasH + 'px' } });
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'map-links');
+      canvas.append(svg);
       const rootTitle = (Store.state.settings.currentSpace ? (Store.state.spaces.find((x) => x.id === Store.state.settings.currentSpace) || {}).name : '') || 'Мои цели';
       canvas.append(h('div', { class: 'mm-root', style: { top: (canvasH / 2 - 26) + 'px' } }, icon('board', 16), rootTitle));
 
