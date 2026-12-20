@@ -627,6 +627,11 @@ select option { background: var(--bg-2); color: var(--text); }
 .sched-row span:nth-child(2), .sched-row span:nth-child(3) { text-align: right; }
 .sched-row.head { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 
+/* выбранный чип — явное выделение */
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.chip.on-expense { background: var(--red); border-color: var(--red); color: #fff; }
+.chip.on-income { background: var(--green); border-color: var(--green); color: #fff; }
+
 </style>
 </head>
 <body>
@@ -3363,13 +3368,15 @@ window.PLANNER_CONFIG = {
         id: uid(), date: todayYMD(), title: '', amount: 0, catId: (st.finCats.find((c) => c.kind === 'expense') || {}).id || '',
         accountId: (st.accounts[0] || {}).id || '', note: '', createdAt: nowISO(), updatedAt: nowISO(),
       }, defaults || {});
-      let kind = d.amount >= 0 ? 'income' : 'expense';
+      let kind = (tx && d.amount > 0) ? 'income' : 'expense';
 
       const kindChips = h('div', { class: 'chips' },
-        h('button', { type: 'button', class: 'chip' + (kind === 'expense' ? ' active' : ''), onclick: () => { kind = 'expense'; drawKind(); } }, '− Расход'),
-        h('button', { type: 'button', class: 'chip' + (kind === 'income' ? ' active' : ''), onclick: () => { kind = 'income'; drawKind(); } }, '+ Доход'));
+        h('button', { type: 'button', class: 'chip', onclick: () => { kind = 'expense'; drawKind(); } }, '− Расход'),
+        h('button', { type: 'button', class: 'chip', onclick: () => { kind = 'income'; drawKind(); } }, '+ Доход'));
       const drawKind = () => {
-        [...kindChips.children].forEach((b, i) => b.classList.toggle('active', (i === 0) === (kind === 'expense')));
+        const expBtn = kindChips.children[0], incBtn = kindChips.children[1];
+        expBtn.className = 'chip' + (kind === 'expense' ? ' active on-expense' : '');
+        incBtn.className = 'chip' + (kind === 'income' ? ' active on-income' : '');
         cat.innerHTML = '';
         st.finCats.filter((c) => c.kind === kind).forEach((c) => cat.append(h('option', { value: c.id, selected: c.id === d.catId }, c.name)));
       };
