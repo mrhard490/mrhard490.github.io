@@ -620,7 +620,6 @@ select option { background: var(--bg-2); color: var(--text); }
             <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
             <button class="nav-item" data-view="requests" data-icon="bell">Запросы на события</button>
             <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
-            <button class="nav-item" data-action="theme" data-icon="budget">Управление темами</button>
           </div>
         </div>
         <div class="nav-group">
@@ -3141,7 +3140,8 @@ window.PLANNER_CONFIG = {
 
       /* --- 2. Оформление --- */
       s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Оформление')),
+        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Оформление'),
+          h('button', { type: 'button', class: 'ghost', onclick: () => Theme.open() }, icon('budget', 14), 'Управление темами')),
         h('div', { class: 'field' }, 'Тема',
           h('div', { class: 'chips' },
             h('button', { type: 'button', class: 'chip' + (st.settings.theme !== 'light' ? ' active' : ''), onclick: () => { Theme.set({ theme: 'dark' }); this.render(); } }, '🌙 Тёмная'),
