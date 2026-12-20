@@ -470,6 +470,17 @@ select option { background: var(--bg-2); color: var(--text); }
 .nav-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-item .badge { flex: none; }
 
+/* ================= Крупная тепловая карта ================= */
+.heat-cell { width: 24px; height: 24px; border-radius: 6px; }
+.heat-col { gap: 4px; }
+.heat-grid { gap: 4px; }
+.heat-wd { gap: 4px; }
+.heat-wd-label { height: 24px; line-height: 24px; font-size: 11px; }
+.heat-wd-empty { width: 30px; }
+.heat-months { margin-left: 38px; gap: 4px; }
+.heat-month { width: 28px; font-size: 11px; }
+.heat-legend .heat-cell { width: 16px; height: 16px; }
+
 </style>
 </head>
 <body>
@@ -2346,7 +2357,7 @@ window.PLANNER_CONFIG = {
       if (!this.section) return;
       const s = this.section;
       s.innerHTML = '';
-      const weeks = 18;
+      const weeks = 30;
       const today = D.startOfDay(new Date());
       const start = D.addDays(today, -((weeks - 1) * 7 + ((today.getDay() + 6) % 7)));
       const grid = intensity(start, weeks);
