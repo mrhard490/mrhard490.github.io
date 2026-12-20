@@ -2070,21 +2070,28 @@ window.PLANNER_CONFIG = {
       svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
       svg.setAttribute('width', box.width);
       svg.setAttribute('height', box.height);
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
       const nodes = [...canvas.querySelectorAll('.mm-node')];
       const byId = new Map(nodes.map((n) => [n.dataset.id, n]));
-      const paths = [];
+      const addPath = (d) => {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        svg.appendChild(p);
+      };
       nodes.forEach((n) => {
-        const p = n.dataset.parent && (n.dataset.parent === 'root' ? canvas.querySelector('.mm-root') : byId.get(n.dataset.parent));
-        if (!p) return;
-        const a = p.getBoundingClientRect(), b = n.getBoundingClientRect();
-        const toLeft = b.left >= a.right - 4;
-        const x1 = (toLeft ? a.right : a.left) - box.left, y1 = a.top + a.height / 2 - box.top;
-        const x2 = (toLeft ? b.left : b.right) - box.left, y2 = b.top + b.height / 2 - box.top;
-        const dx = Math.max(24, Math.abs(x2 - x1) / 2);
-        const c1 = toLeft ? x1 + dx : x1 - dx, c2 = toLeft ? x2 - dx : x2 + dx;
-        paths.push('<path d="M' + x1 + ' ' + y1 + ' C' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2 + '" />');
+        const parent = n.dataset.parent === 'root' ? canvas.querySelector('.mm-root') : byId.get(n.dataset.parent);
+        if (!parent) return;
+        const a = parent.getBoundingClientRect(), b = n.getBoundingClientRect();
+        addPath(this.curve(a, b, box));
       });
-      svg.innerHTML = paths.join('');
+    },
+    curve(a, b, box) {
+      const toLeft = b.left >= a.right - 4;
+      const x1 = (toLeft ? a.right : a.left) - box.left, y1 = a.top + a.height / 2 - box.top;
+      const x2 = (toLeft ? b.left : b.right) - box.left, y2 = b.top + b.height / 2 - box.top;
+      const dx = Math.max(24, Math.abs(x2 - x1) / 2);
+      const c1 = toLeft ? x1 + dx : x1 - dx, c2 = toLeft ? x2 - dx : x2 + dx;
+      return 'M' + x1 + ' ' + y1 + ' C' + c1 + ' ' + y1 + ', ' + c2 + ' ' + y2 + ', ' + x2 + ' ' + y2;
     },
   };
 
