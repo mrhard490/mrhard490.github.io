@@ -593,6 +593,40 @@ select option { background: var(--bg-2); color: var(--text); }
 /* заголовку «Приложения» — воздух сверху, чтобы не лез на Календарь */
 .nav > .nav-title { margin-top: 18px; }
 
+/* Финансы */
+.fin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.fin-card { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; }
+.fin-card b { font-size: 17px; }
+.fin-card-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.fin-chart { width: 100%; height: auto; display: block; }
+.fin-chart-label { font-size: 12px; fill: var(--dim); }
+.fin-cat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.fin-cat-name { flex: 0 0 130px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.fin-bar { flex: 1; height: 8px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+.fin-bar i { display: block; height: 100%; border-radius: 6px; }
+.fin-cat-sum { flex: none; font-size: 12px; color: var(--muted); }
+.fin-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.fin-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--text); text-align: left; font-size: 13px; cursor: pointer; box-sizing: border-box; }
+.fin-row:hover { border-color: var(--accent); }
+.fin-row.edit { cursor: default; }
+.fin-row.edit input[type=text] { flex: 1; min-width: 0; }
+.fin-row.edit input[type=number] { width: 110px; flex: none; }
+.fin-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fin-row-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-row-sum { flex: none; font-weight: 600; margin-left: auto; }
+.debt-card { border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel); }
+.debt-card.done { opacity: .75; }
+.debt-head { display: flex; align-items: center; gap: 10px; }
+.debt-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.debt-progress { height: 8px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; margin: 10px 0 8px; }
+.debt-progress i { display: block; height: 100%; border-radius: 6px; }
+.debt-meta { display: flex; gap: 14px; flex-wrap: wrap; }
+.debt-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.sched { margin-top: 10px; border-top: 1px solid var(--line-2); padding-top: 8px; }
+.sched-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 5px 2px; font-size: 13px; }
+.sched-row span:nth-child(2), .sched-row span:nth-child(3) { text-align: right; }
+.sched-row.head { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+
 </style>
 </head>
 <body>
@@ -603,6 +637,7 @@ select option { background: var(--bg-2); color: var(--text); }
       <button class="nav-item" data-view="home" data-icon="board">Главная</button>
       <button class="nav-item" data-view="board" data-icon="task">Gods Plan</button>
       <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
+      <button class="nav-item" data-view="finance" data-icon="budget">Финансы</button>
       <p class="nav-title">Приложения</p>
       <div class="space-box" id="spaceBox"></div>
       <div class="module-menu" id="moduleMenu">
@@ -654,6 +689,7 @@ select option { background: var(--bg-2); color: var(--text); }
     <section id="view-board" class="view"></section>
     <section id="view-budget" class="view"></section>
     <section id="view-calendar" class="view"></section>
+    <section id="view-finance" class="view"></section>
     <section id="view-habits" class="view"></section>
   </main>
 </div>
@@ -874,7 +910,7 @@ window.PLANNER_CONFIG = {
   const { D } = UI;
 
   const KEY = 'moy-planner.v1';
-  const COLLECTIONS = ['tasks', 'events', 'projects', 'habits', 'spheres', 'goals', 'spaces'];
+  const COLLECTIONS = ['tasks', 'events', 'projects', 'habits', 'spheres', 'goals', 'spaces', 'accounts', 'finCats', 'finTx', 'debts'];
   const uid = () => (window.crypto && typeof crypto.randomUUID === 'function')
     ? crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -929,6 +965,22 @@ window.PLANNER_CONFIG = {
       settings: { fixed: clone(FIXED), projectBudget: 42, theme: 'dark', accent: '#7c6cf4', currentSpace: '', updatedAt: created },
       spheres: clone(SPHERES),
       spaces: [],
+      /* Финансы */
+      accounts: [
+        { id: 'acc-cash', name: 'Наличные', color: '#f2c94c', start: 0, createdAt: created, updatedAt: created },
+        { id: 'acc-card', name: 'Карта', color: '#4aa8ff', start: 0, createdAt: created, updatedAt: created },
+      ],
+      finCats: [
+        { id: 'cat-food', name: 'Продукты', color: '#22c6a8', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-home', name: 'Дом', color: '#ff9f43', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-transport', name: 'Транспорт', color: '#4aa8ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-health', name: 'Здоровье', color: '#ff5c6c', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-fun', name: 'Развлечения', color: '#b388ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-other', name: 'Прочее', color: '#8b95a7', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-salary', name: 'Зарплата', color: '#6ee787', limit: 0, kind: 'income', createdAt: created, updatedAt: created },
+      ],
+      finTx: [],
+      debts: [],
       goals: [
         { id: uid(), title: 'Главные цели на квартал', parentId: null, color: '#7c6cf4', spaceId: '', done: false, note: '', demo: true, createdAt: created, updatedAt: created },
         { id: uid(), title: 'Вести планер каждый день', parentId: null, color: '#6ee787', spaceId: '', done: false, note: '', demo: true, createdAt: created, updatedAt: created },
@@ -973,6 +1025,8 @@ window.PLANNER_CONFIG = {
     s.tasks.forEach((t) => { if (!Array.isArray(t.sub)) t.sub = []; });
     s.habits.forEach((hb) => { if (!hb.log || typeof hb.log !== 'object') hb.log = {}; });
     s.goals.forEach((g) => { if (!('done' in g)) g.done = false; });
+    s.finTx.forEach((t) => { if (typeof t.amount !== 'number') t.amount = 0; });
+    s.debts.forEach((d) => { if (!d.paidLog || typeof d.paidLog !== 'object') d.paidLog = {}; if (!d.monthly) d.monthly = 0; if (!d.total) d.total = 0; });
     return s;
   }
 
@@ -2996,6 +3050,459 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
+/* Финансы: счета, категории с лимитами, операции (доходы/расходы),
+   график за 6 месяцев и долги с раскидкой платежей по месяцам. */
+(function () {
+  'use strict';
+  const { h, icon, D, Modal, toast } = UI;
+
+  const M_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const M_LONG = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+
+  function money(v) {
+    const n = Math.round(Number(v) || 0);
+    const s = Math.abs(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+    return (n < 0 ? '−' : '') + s + ' ₽';
+  }
+  function moneySigned(v) {
+    const n = Math.round(Number(v) || 0);
+    const s = Math.abs(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+    return (n > 0 ? '+' : n < 0 ? '−' : '') + s + ' ₽';
+  }
+  const todayYMD = () => D.ymd(new Date());
+  const ym = (y, m) => y + '-' + String(m + 1).padStart(2, '0');
+  const thisMonth = () => { const d = new Date(); return ym(d.getFullYear(), d.getMonth()); };
+  const monthLabel = (key) => { const [y, m] = key.split('-'); return M_SHORT[Number(m) - 1] + ' ' + y.slice(2); };
+
+  function catById(id) { return Store.state.finCats.find((c) => c.id === id) || null; }
+  function accById(id) { return Store.state.accounts.find((a) => a.id === id) || null; }
+  function txSign(t) { return t.amount < 0 ? 'expense' : 'income'; }
+  function accountBalance(acc) {
+    return (Number(acc.start) || 0) + Store.state.finTx.filter((t) => t.accountId === acc.id).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  }
+  function monthSum(key, kind) {
+    return Store.state.finTx
+      .filter((t) => (t.date || '').slice(0, 7) === key && txSign(t) === kind)
+      .reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+  }
+  function debtPaid(d) {
+    return Object.values(d.paidLog || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+  /* раскидка остатка по месяцам */
+  function debtSchedule(d) {
+    let rest = Math.max(0, (Number(d.total) || 0) - debtPaid(d));
+    const per = Number(d.monthly) > 0 ? Number(d.monthly) : rest;
+    const rows = [];
+    const now = new Date();
+    let y = now.getFullYear(), m = now.getMonth(), guard = 0;
+    while (rest > 0.5 && guard++ < 600 && per > 0) {
+      const pay = Math.min(per, rest);
+      rows.push({ key: ym(y, m), pay, rest: rest - pay });
+      rest -= pay;
+      m += 1; if (m > 11) { m = 0; y += 1; }
+    }
+    return rows;
+  }
+
+  const Finance = {
+    id: 'finance', title: 'Финансы', addLabel: 'Операция',
+    section: null, tab: 'overview', expanded: {}, query: '',
+
+    activate() { this.render(); },
+    add() { TxModal.open(); },
+
+    render() {
+      if (!this.section) return;
+      const s = this.section;
+      s.innerHTML = '';
+      const tabs = [['overview', 'Обзор'], ['tx', 'Операции'], ['accounts', 'Счета и категории'], ['debts', 'Долги']];
+      s.append(h('div', { class: 'chips' }, tabs.map(([id, name]) =>
+        h('button', { type: 'button', class: 'chip' + (this.tab === id ? ' active' : ''), onclick: () => { this.tab = id; this.render(); } }, name))));
+      if (this.tab === 'overview') this.renderOverview(s);
+      else if (this.tab === 'tx') this.renderTx(s);
+      else if (this.tab === 'accounts') this.renderAccounts(s);
+      else this.renderDebts(s);
+    },
+
+    /* ---------- Обзор ---------- */
+    renderOverview(s) {
+      const st = Store.state;
+      const key = thisMonth();
+      const balance = st.accounts.reduce((sum, a) => sum + accountBalance(a), 0);
+      const inc = monthSum(key, 'income');
+      const exp = monthSum(key, 'expense');
+      const debtTotal = st.debts.reduce((sum, d) => sum + (Number(d.total) || 0), 0);
+      const debtLeft = st.debts.reduce((sum, d) => sum + Math.max(0, (Number(d.total) || 0) - debtPaid(d)), 0);
+
+      s.append(h('div', { class: 'fin-cards' },
+        this.card('Баланс', money(balance), 'budget', balance >= 0 ? 'var(--green)' : 'var(--red)'),
+        this.card('Доходы за месяц', money(inc), 'upload', 'var(--green)'),
+        this.card('Расходы за месяц', money(exp), 'download', 'var(--red)'),
+        this.card('Остаток по долгам', money(debtLeft), 'budget', debtLeft > 0 ? 'var(--red)' : 'var(--green)')));
+
+      /* график за 6 месяцев */
+      const months = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const k = ym(d.getFullYear(), d.getMonth());
+        months.push({ key: k, label: M_SHORT[d.getMonth()], inc: monthSum(k, 'income'), exp: monthSum(k, 'expense') });
+      }
+      const max = Math.max(1, ...months.map((m) => Math.max(m.inc, m.exp)));
+      const W = 640, H = 190, pad = 26, bw = Math.min(34, (W - pad * 2) / (months.length * 2.6));
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('class', 'fin-chart');
+      const bar = (x, val, color) => {
+        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const hh = Math.round((val / max) * (H - pad * 2));
+        r.setAttribute('x', x); r.setAttribute('y', H - pad - hh);
+        r.setAttribute('width', bw); r.setAttribute('height', Math.max(0, hh));
+        r.setAttribute('rx', 4); r.setAttribute('fill', color);
+        svg.appendChild(r);
+      };
+      const text = (x, y, str) => {
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('class', 'fin-chart-label'); t.textContent = str;
+        svg.appendChild(t);
+      };
+      months.forEach((m, i) => {
+        const x = pad + i * ((W - pad * 2) / months.length) + (W - pad * 2) / months.length / 2;
+        bar(x - bw - 2, m.inc, 'var(--green)');
+        bar(x + 2, m.exp, 'var(--red)');
+        text(x, H - 8, m.label);
+      });
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Доходы и расходы'),
+          h('div', { class: 'chips' },
+            h('span', { class: 'chip', style: { color: 'var(--green)' } }, '● Доходы'),
+            h('span', { class: 'chip', style: { color: 'var(--red)' } }, '● Расходы'))),
+        svg));
+
+      /* лимиты категорий за месяц */
+      const cats = st.finCats.filter((c) => c.kind === 'expense');
+      const rows = cats.map((c) => {
+        const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0)
+          .reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
+        return { c, spent };
+      });
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('board', 18), 'Категории в этом месяце')),
+        rows.length ? rows.map(({ c, spent }) => {
+          const pct = c.limit > 0 ? Math.min(100, Math.round(spent / c.limit * 100)) : (spent > 0 ? 100 : 0);
+          return h('div', { class: 'fin-cat-row' },
+            h('span', { class: 'dot', style: { background: c.color } }),
+            h('span', { class: 'fin-cat-name' }, c.name),
+            h('div', { class: 'fin-bar' }, h('i', { style: { width: pct + '%', background: c.limit > 0 && spent > c.limit ? 'var(--red)' : c.color } })),
+            h('span', { class: 'fin-cat-sum' }, money(spent) + (c.limit > 0 ? ' из ' + money(c.limit) : '')));
+        }) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте их во вкладке «Счета и категории».')));
+    },
+
+    card(title, value, ico, color) {
+      return h('div', { class: 'fin-card' },
+        h('div', { class: 'fin-card-icon', style: { background: (color || 'var(--accent)') + '22', color: color || 'var(--accent)' } }, icon(ico, 18)),
+        h('div', null, h('b', { style: { color } }, value), h('div', { class: 'stat' }, title)));
+    },
+
+    /* ---------- Операции ---------- */
+    renderTx(s) {
+      const st = Store.state;
+      const list = [...st.finTx].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const panel = h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('task', 18), 'Операции'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => TxModal.open() }, icon('plus', 14), 'Операция')));
+      if (!list.length) panel.append(h('p', { class: 'stat' }, 'Пока нет операций. Нажмите «Операция», чтобы записать доход или расход.'));
+      let day = null;
+      list.forEach((t) => {
+        const dkey = t.date || '';
+        if (dkey !== day) {
+          day = dkey;
+          const dayTx = list.filter((x) => (x.date || '') === day);
+          const sum = dayTx.reduce((s2, x) => s2 + (Number(x.amount) || 0), 0);
+          const dd = D.parse(day + 'T00:00');
+          panel.append(h('div', { class: 'list-group-head' },
+            dd ? D.fmtDayLong(dd) : day,
+            h('span', { class: 'col-count', style: { color: sum >= 0 ? 'var(--green)' : 'var(--red)' } }, moneySigned(sum))));
+        }
+        const c = catById(t.catId);
+        const a = accById(t.accountId);
+        panel.append(h('button', { type: 'button', class: 'fin-row', onclick: () => TxModal.open(t) },
+          h('span', { class: 'dot', style: { background: c ? c.color : 'var(--dim)' } }),
+          h('span', { class: 'fin-row-main' },
+            h('b', null, t.title || (t.amount < 0 ? 'Расход' : 'Доход')),
+            h('span', { class: 'stat' }, (c ? c.name : 'Без категории') + (a ? ' · ' + a.name : ''))),
+          h('span', { class: 'fin-row-sum', style: { color: t.amount < 0 ? 'var(--red)' : 'var(--green)' } }, moneySigned(t.amount))));
+      });
+      s.append(panel);
+    },
+
+    /* ---------- Счета и категории ---------- */
+    renderAccounts(s) {
+      const st = Store.state;
+      /* счета */
+      const accList = h('div', { class: 'fin-rows' });
+      st.accounts.forEach((a) => {
+        const name = h('input', { type: 'text', value: a.name, onchange: (e) => { a.name = e.target.value.trim() || a.name; a.updatedAt = nowISO(); Store.commit(); } });
+        accList.append(h('div', { class: 'fin-row edit' },
+          h('input', { type: 'color', value: a.color || '#4aa8ff', title: 'Цвет', oninput: (e) => { a.color = e.target.value; a.updatedAt = nowISO(); Store.commit(); } }),
+          name,
+          h('span', { class: 'fin-row-sum' }, money(accountBalance(a))),
+          h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить', onclick: () => {
+            st.accounts = st.accounts.filter((x) => x.id !== a.id);
+            a.updatedAt = nowISO();
+            Store.commit(); toast('Счёт удалён');
+          } }, icon('trash', 14))));
+      });
+      const accName = h('input', { type: 'text', placeholder: 'Новый счёт: Наличные, Сбер, Тинькофф…', required: true });
+      const accColor = h('input', { type: 'color', value: '#22c6a8' });
+      const accStart = h('input', { type: 'number', placeholder: 'Начальный баланс', value: '0' });
+      const accForm = h('form', { class: 'inline-form', onsubmit: (e) => {
+        e.preventDefault();
+        const v = accName.value.trim();
+        if (!v) return;
+        st.accounts.push({ id: uid(), name: v, color: accColor.value, start: Number(accStart.value) || 0, createdAt: nowISO(), updatedAt: nowISO() });
+        Store.commit(); toast('Счёт добавлен');
+      } }, accName, accColor, accStart, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
+
+      /* категории */
+      const catList = h('div', { class: 'fin-rows' });
+      st.finCats.forEach((c) => {
+        const name = h('input', { type: 'text', value: c.name, onchange: (e) => { c.name = e.target.value.trim() || c.name; c.updatedAt = nowISO(); Store.commit(); } });
+        const limit = h('input', { type: 'number', value: String(c.limit || 0), title: 'Лимит в месяц', onchange: (e) => { c.limit = Number(e.target.value) || 0; c.updatedAt = nowISO(); Store.commit(); } });
+        catList.append(h('div', { class: 'fin-row edit' },
+          h('input', { type: 'color', value: c.color || '#22c6a8', title: 'Цвет', oninput: (e) => { c.color = e.target.value; c.updatedAt = nowISO(); Store.commit(); } }),
+          name,
+          h('span', { class: 'stat' }, c.kind === 'income' ? 'доход' : 'лимит/мес'),
+          limit,
+          h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить', onclick: () => {
+            st.finCats = st.finCats.filter((x) => x.id !== c.id);
+            Store.commit(); toast('Категория удалена');
+          } }, icon('trash', 14))));
+      });
+      const catName = h('input', { type: 'text', placeholder: 'Новая категория: Кафе, Спорт…', required: true });
+      const catColor = h('input', { type: 'color', value: '#b388ff' });
+      const catKind = h('select', null,
+        h('option', { value: 'expense' }, 'Расход'),
+        h('option', { value: 'income' }, 'Доход'));
+      const catLimit = h('input', { type: 'number', placeholder: 'Лимит/мес', value: '0' });
+      const catForm = h('form', { class: 'inline-form', onsubmit: (e) => {
+        e.preventDefault();
+        const v = catName.value.trim();
+        if (!v) return;
+        st.finCats.push({ id: uid(), name: v, color: catColor.value, limit: Number(catLimit.value) || 0, kind: catKind.value, createdAt: nowISO(), updatedAt: nowISO() });
+        Store.commit(); toast('Категория добавлена');
+      } }, catName, catColor, catKind, catLimit, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
+
+      s.append(
+        h('div', { class: 'panel' },
+          h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Счета и кошельки')),
+          h('p', { class: 'stat', style: { marginBottom: '10px' } }, 'Баланс счёта складывается из начальной суммы и всех операций.'),
+          accList, accForm),
+        h('div', { class: 'panel' },
+          h('div', { class: 'panel-head' }, h('h2', null, icon('board', 18), 'Категории')),
+          h('p', { class: 'stat', style: { marginBottom: '10px' } }, 'Лимит — ориентир расходов в месяц. 0 — без ограничений.'),
+          catList, catForm));
+    },
+
+    /* ---------- Долги ---------- */
+    renderDebts(s) {
+      const st = Store.state;
+      const total = st.debts.reduce((sum, d) => sum + (Number(d.total) || 0), 0);
+      const paid = st.debts.reduce((sum, d) => sum + debtPaid(d), 0);
+      const monthly = st.debts.reduce((sum, d) => sum + (Number(d.monthly) || 0), 0);
+
+      s.append(h('div', { class: 'fin-cards' },
+        this.card('Сумма долгов', money(total), 'budget', 'var(--red)'),
+        this.card('Уже выплачено', money(paid), 'check', 'var(--green)'),
+        this.card('Платёж в месяц', money(monthly), 'clock', 'var(--accent)')));
+
+      const panel = h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Мои долги'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => DebtModal.open() }, icon('plus', 14), 'Долг')));
+      if (!st.debts.length) panel.append(h('p', { class: 'stat' }, 'Долгов нет — так держать! Если появились, добавьте карточку и раскидайте платежи по месяцам.'));
+
+      st.debts.forEach((d) => {
+        const paidSum = debtPaid(d);
+        const left = Math.max(0, (Number(d.total) || 0) - paidSum);
+        const pct = d.total > 0 ? Math.min(100, Math.round(paidSum / d.total * 100)) : 0;
+        const sched = debtSchedule(d);
+        const payoff = sched.length ? monthLabel(sched[sched.length - 1].key) : '—';
+        const open = !!this.expanded[d.id];
+        panel.append(h('div', { class: 'debt-card' + (left <= 0 ? ' done' : '') },
+          h('div', { class: 'debt-head' },
+            h('b', null, d.name || 'Долг'),
+            h('span', { class: 'stat' }, left > 0 ? 'осталось ' + money(left) : 'погашен 🎉'),
+            h('button', { type: 'button', class: 'icon-btn sm', title: 'Изменить', onclick: () => DebtModal.open(d) }, icon('task', 14))),
+          h('div', { class: 'debt-progress' }, h('i', { style: { width: pct + '%', background: left <= 0 ? 'var(--green)' : 'var(--accent)' } })),
+          h('div', { class: 'debt-meta' },
+            h('span', { class: 'stat' }, 'всего ' + money(d.total)),
+            h('span', { class: 'stat' }, 'в месяц ' + money(d.monthly)),
+            h('span', { class: 'stat' }, 'закрыт: ' + payoff)),
+          h('div', { class: 'debt-actions' },
+            left > 0 ? h('button', { type: 'button', class: 'ghost sm', onclick: () => PayModal.open(d) }, icon('check', 14), 'Внести платёж') : null,
+            sched.length ? h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.expanded[d.id] = !open; this.render(); } },
+              icon(open ? 'chevronDown' : 'chevronRight', 14), open ? 'Скрыть раскидку' : 'Раскидка по месяцам') : null),
+          open ? h('div', { class: 'sched' },
+            h('div', { class: 'sched-row head' }, h('span', null, 'Месяц'), h('span', null, 'Платёж'), h('span', null, 'Остаток')),
+            sched.map((r) => h('div', { class: 'sched-row' },
+              h('span', null, monthLabel(r.key)),
+              h('span', null, money(r.pay)),
+              h('span', null, money(r.rest))))) : null));
+      });
+      s.append(panel);
+    },
+  };
+
+  /* ---------- Карточка операции ---------- */
+  const TxModal = {
+    open(tx, defaults) {
+      const isNew = !tx;
+      const st = Store.state;
+      const d = tx ? Object.assign({}, tx) : Object.assign({
+        id: uid(), date: todayYMD(), title: '', amount: 0, catId: (st.finCats.find((c) => c.kind === 'expense') || {}).id || '',
+        accountId: (st.accounts[0] || {}).id || '', note: '', createdAt: nowISO(), updatedAt: nowISO(),
+      }, defaults || {});
+      let kind = d.amount >= 0 ? 'income' : 'expense';
+
+      const kindChips = h('div', { class: 'chips' },
+        h('button', { type: 'button', class: 'chip' + (kind === 'expense' ? ' active' : ''), onclick: () => { kind = 'expense'; drawKind(); } }, '− Расход'),
+        h('button', { type: 'button', class: 'chip' + (kind === 'income' ? ' active' : ''), onclick: () => { kind = 'income'; drawKind(); } }, '+ Доход'));
+      const drawKind = () => {
+        [...kindChips.children].forEach((b, i) => b.classList.toggle('active', (i === 0) === (kind === 'expense')));
+        cat.innerHTML = '';
+        st.finCats.filter((c) => c.kind === kind).forEach((c) => cat.append(h('option', { value: c.id, selected: c.id === d.catId }, c.name)));
+      };
+      const title = h('input', { type: 'text', placeholder: 'Например: Продукты, Зарплата', value: d.title || '', required: true });
+      const sum = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Сумма, ₽', value: String(Math.abs(d.amount) || ''), required: true });
+      const date = h('input', { type: 'date', value: d.date || todayYMD() });
+      const cat = h('select', { 'aria-label': 'Категория' });
+      const acc = h('select', { 'aria-label': 'Счёт' },
+        st.accounts.map((a) => h('option', { value: a.id, selected: a.id === d.accountId }, a.name)));
+      const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '' });
+      drawKind();
+
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        const v = Number(sum.value);
+        if (!title.value.trim() || !v) { toast('Укажите название и сумму'); return; }
+        d.title = title.value.trim();
+        d.amount = kind === 'expense' ? -Math.abs(v) : Math.abs(v);
+        d.date = date.value || todayYMD();
+        d.catId = cat.value;
+        d.accountId = acc.value;
+        d.note = note.value.trim();
+        d.updatedAt = nowISO();
+        if (isNew) st.finTx.push(d); else Object.assign(tx, d);
+        Store.commit(); Modal.close(); toast(isNew ? 'Операция добавлена' : 'Сохранено');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новая операция' : 'Операция'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+        kindChips,
+        h('label', { class: 'field' }, 'Название', title),
+        h('label', { class: 'field' }, 'Сумма', sum),
+        h('label', { class: 'field' }, 'Дата', date),
+        h('label', { class: 'field' }, 'Категория', cat),
+        h('label', { class: 'field' }, 'Счёт', acc),
+        h('label', { class: 'field' }, 'Заметка', note),
+        h('div', { class: 'modal-actions' },
+          isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
+            st.finTx = st.finTx.filter((x) => x.id !== tx.id);
+            Store.commit(); Modal.close(); toast('Операция удалена');
+          } }, icon('trash', 14), 'Удалить'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, isNew ? 'Добавить' : 'Сохранить')));
+      Modal.open(form);
+    },
+  };
+
+  /* ---------- Карточка долга ---------- */
+  const DebtModal = {
+    open(debt) {
+      const isNew = !debt;
+      const st = Store.state;
+      const d = debt ? Object.assign({}, debt) : {
+        id: uid(), name: '', total: 0, monthly: 0, paidLog: {}, note: '', createdAt: nowISO(), updatedAt: nowISO(),
+      };
+      const name = h('input', { type: 'text', placeholder: 'Например: Кредит ОЗОН', value: d.name || '', required: true });
+      const total = h('input', { type: 'number', min: '0', placeholder: 'Сумма долга, ₽', value: String(d.total || ''), required: true });
+      const monthly = h('input', { type: 'number', min: '0', placeholder: 'Платёж в месяц, ₽', value: String(d.monthly || '') });
+      const note = h('textarea', { rows: 2, placeholder: 'Заметка: банк, ставка, номер договора…', value: d.note || '' });
+
+      const preview = h('p', { class: 'stat' }, '');
+      const updPreview = () => {
+        const tmp = { total: Number(total.value) || 0, monthly: Number(monthly.value) || 0, paidLog: d.paidLog || {} };
+        const sched = debtSchedule(tmp);
+        preview.textContent = sched.length
+          ? 'При таком платеже долг закроется: ' + monthLabel(sched[sched.length - 1].key) + ' · всего платежей: ' + sched.length
+          : 'Укажите сумму и ежемесячный платёж — покажу раскидку.';
+      };
+      total.addEventListener('input', updPreview);
+      monthly.addEventListener('input', updPreview);
+      updPreview();
+
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        const v = Number(total.value);
+        if (!name.value.trim() || !v) { toast('Укажите название и сумму'); return; }
+        d.name = name.value.trim();
+        d.total = v;
+        d.monthly = Number(monthly.value) || 0;
+        d.note = note.value.trim();
+        d.updatedAt = nowISO();
+        if (isNew) st.debts.push(d); else Object.assign(debt, d);
+        Store.commit(); Modal.close(); toast(isNew ? 'Долг добавлен — раскидайте платежи' : 'Сохранено');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новый долг' : 'Долг'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+        h('label', { class: 'field' }, 'Название', name),
+        h('label', { class: 'field' }, 'Сумма долга', total),
+        h('label', { class: 'field' }, 'Платёж в месяц', monthly),
+        preview,
+        h('label', { class: 'field' }, 'Заметка', note),
+        h('div', { class: 'modal-actions' },
+          isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
+            st.debts = st.debts.filter((x) => x.id !== debt.id);
+            Store.commit(); Modal.close(); toast('Долг удалён');
+          } }, icon('trash', 14), 'Удалить'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, isNew ? 'Добавить' : 'Сохранить')));
+      Modal.open(form);
+    },
+  };
+
+  /* ---------- Внести платёж по долгу ---------- */
+  const PayModal = {
+    open(debt) {
+      const left = Math.max(0, (Number(debt.total) || 0) - debtPaid(debt));
+      const sum = h('input', { type: 'number', min: '0', placeholder: 'Сумма, ₽', value: String(Math.min(left, Number(debt.monthly) || left) || '') , required: true });
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        const v = Number(sum.value);
+        if (!v) { toast('Укажите сумму'); return; }
+        const key = thisMonth();
+        debt.paidLog = debt.paidLog || {};
+        debt.paidLog[key] = (Number(debt.paidLog[key]) || 0) + v;
+        debt.updatedAt = nowISO();
+        Store.commit(); Modal.close();
+        toast(Math.max(0, left - v) <= 0 ? 'Долг погашен! 🎉' : 'Платёж учтён');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, 'Платёж по долгу'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+        h('p', { class: 'stat' }, (debt.name || 'Долг') + ' · осталось ' + money(left)),
+        h('label', { class: 'field' }, 'Сумма платежа', sum),
+        h('div', { class: 'modal-actions' },
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, 'Внести')));
+      Modal.open(form);
+    },
+  };
+
+  window.Finance = Finance;
+  window.TxModal = TxModal;
+  window.DebtModal = DebtModal;
+  window.PayModal = PayModal;
+})();
+
+</script>
+<script>
 /* Настройки: синхронизация, оформление, пространства и данные — всё в одном месте. */
 (function () {
   'use strict';
@@ -3653,7 +4160,7 @@ window.PLANNER_CONFIG = {
   const views = {
     home: Home, feed: Feed, analytics: Analytics, heatmap: Heatmap, archive: Archive,
     goals: Goals, board: Board, budget: Budget, calendar: Calendar, habits: Habits,
-    agenda: Agenda, settings: Settings,
+    agenda: Agenda, finance: Finance, settings: Settings,
   };
   const VIEW_KEY = 'moy-planner.view';
   let current = null;
@@ -3686,7 +4193,7 @@ window.PLANNER_CONFIG = {
     more() {
       const box = h('div', { class: 'modal modal-narrow' });
       const items = [
-        ['agenda', 'Задачи и события', 'task'], ['calendar', 'Календарь', 'calendar'],
+        ['agenda', 'Задачи и события', 'task'], ['calendar', 'Календарь', 'calendar'], ['finance', 'Финансы', 'budget'],
         ['feed', 'Лента', 'history'], ['analytics', 'Аналитика', 'budget'], ['heatmap', 'Тепловая карта', 'board'],
         ['goals', 'Карта целей', 'board'], ['budget', 'Бюджет времени', 'clock'], ['archive', 'Архив', 'task'], ['habits', 'Привычки', 'habits'], ['settings', 'Настройки', 'budget'],
       ];
