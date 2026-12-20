@@ -1892,7 +1892,7 @@ window.PLANNER_CONFIG = {
 /* Привычки: отметки за последние 7 дней, серия дней подряд. */
 (function () {
   'use strict';
-  const { h, icon, D, toast } = UI;
+  const { h, icon, D, toast, Modal } = UI;
 
   function streak(hb) {
     let n = 0;
@@ -1908,6 +1908,32 @@ window.PLANNER_CONFIG = {
 
     activate() { this.render(); },
     add() { const i = this.section && this.section.querySelector('.habit-form input[type=text]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } },
+
+    /* редактирование привычки: название и цвет */
+    edit(hb) {
+      const name = h('input', { type: 'text', value: hb.name, placeholder: 'Название привычки', required: true });
+      const color = h('input', { type: 'color', value: hb.color || '#6ee787' });
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        const v = name.value.trim();
+        if (!v) { toast('Введите название'); return; }
+        hb.name = v;
+        hb.color = color.value;
+        hb.updatedAt = nowISO();
+        Store.commit(); Modal.close(); toast('Привычка обновлена');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, 'Привычка'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+        h('label', { class: 'field' }, 'Название', name),
+        h('label', { class: 'field' }, 'Цвет', color),
+        h('div', { class: 'modal-actions' },
+          h('button', { type: 'button', class: 'danger', onclick: () => {
+            Store.state.habits = Store.state.habits.filter((x) => x.id !== hb.id);
+            Store.commit(); Modal.close(); toast('Привычка удалена');
+          } }, icon('trash', 14), 'Удалить'),
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, 'Сохранить')));
+      Modal.open(form);
+    },
 
     render() {
       if (!this.section) return;
@@ -1935,6 +1961,7 @@ window.PLANNER_CONFIG = {
               h('button', { type: 'button', title: on ? 'Снять отметку' : 'Отметить', style: { background: on ? hb.color : 'transparent' },
                 onclick: () => { if (hb.log[key]) delete hb.log[key]; else hb.log[key] = true; Store.commit(); } }, icon('check', 16)));
           })),
+          h('button', { type: 'button', class: 'icon-btn sm', title: 'Изменить привычку', onclick: () => this.edit(hb) }, icon('task', 14)),
           h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить привычку', onclick: () => { st.habits = st.habits.filter((x) => x.id !== hb.id); Store.commit(); toast('Привычка удалена'); } }, icon('trash', 14))));
       });
 
