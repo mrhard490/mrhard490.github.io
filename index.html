@@ -453,6 +453,16 @@ select option { background: var(--bg-2); color: var(--text); }
 .request-icon.ok { background: rgba(110,231,135,.18); color: var(--green); }
 .home-event { cursor: pointer; }
 
+/* ================= Сворачиваемые разделы меню ================= */
+.group-title { display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: pointer; user-select: none; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; color: var(--dim); padding: 6px 6px 2px; border-radius: 8px; }
+.group-title:hover { color: var(--muted); background: rgba(255,255,255,.04); }
+.group-arrow { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-135deg); transition: transform .18s; opacity: .55; flex: none; margin-right: 4px; }
+.group-arrow.closed { transform: rotate(45deg); }
+.nav-group-body { display: flex; flex-direction: column; gap: 2px; }
+.space-block { display: flex; flex-direction: column; gap: 2px; }
+.module-menu { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0 8px; padding-left: 10px; border-left: 1px solid var(--line); }
+.space-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -466,24 +476,32 @@ select option { background: var(--bg-2); color: var(--text); }
       <button class="nav-item" data-view="archive" data-icon="task">Архив</button>
       <p class="nav-title">Приложения</p>
       <div class="space-box" id="spaceBox"></div>
-      <div class="nav-group">
-        <p class="nav-title">Целеполагание</p>
-        <button class="nav-item" data-view="goals" data-icon="board">Карта целей</button>
-        <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
-        <button class="nav-item" data-view="budget" data-icon="clock">Бюджет времени</button>
-      </div>
-      <div class="nav-group">
-        <p class="nav-title">Исполнение</p>
-        <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
-        <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
-        <button class="nav-item" data-view="requests" data-icon="bell">Запросы на события</button>
-        <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
-        <button class="nav-item" data-action="theme" data-icon="budget">Управление темами</button>
-      </div>
-      <div class="nav-group">
-        <p class="nav-title">Аналитика</p>
-        <button class="nav-item" data-view="heatmap" data-icon="board">Тепловая карта</button>
-        <button class="nav-item" data-view="analytics" data-icon="budget">Аналитика</button>
+      <div class="module-menu" id="moduleMenu">
+        <div class="nav-group">
+          <button type="button" class="nav-title group-title" data-group="goals"><span>Целеполагание</span><span class="group-arrow"></span></button>
+          <div class="nav-group-body" data-group-body="goals">
+            <button class="nav-item" data-view="goals" data-icon="board">Карта целей</button>
+            <button class="nav-item" data-view="board" data-icon="task">Канбан целей</button>
+            <button class="nav-item" data-view="budget" data-icon="clock">Бюджет времени</button>
+          </div>
+        </div>
+        <div class="nav-group">
+          <button type="button" class="nav-title group-title" data-group="exec"><span>Исполнение</span><span class="group-arrow"></span></button>
+          <div class="nav-group-body" data-group-body="exec">
+            <button class="nav-item" data-view="calendar" data-icon="calendar">Календарь</button>
+            <button class="nav-item" data-view="agenda" data-icon="task">Задачи и события</button>
+            <button class="nav-item" data-view="requests" data-icon="bell">Запросы на события</button>
+            <button class="nav-item" data-view="habits" data-icon="habits">Привычки <span class="badge">Beta</span></button>
+            <button class="nav-item" data-action="theme" data-icon="budget">Управление темами</button>
+          </div>
+        </div>
+        <div class="nav-group">
+          <button type="button" class="nav-title group-title" data-group="analytics"><span>Аналитика</span><span class="group-arrow"></span></button>
+          <div class="nav-group-body" data-group-body="analytics">
+            <button class="nav-item" data-view="heatmap" data-icon="board">Тепловая карта</button>
+            <button class="nav-item" data-view="analytics" data-icon="budget">Аналитика</button>
+          </div>
+        </div>
       </div>
     </nav>
     <div class="sidebar-foot">
@@ -2610,18 +2628,38 @@ window.PLANNER_CONFIG = {
     },
 
     /* список пространств для боковой панели (раздел «Приложения») */
+    expandedId: undefined,
     renderSwitcher() {
       const box = document.getElementById('spaceBox');
+      const menu = document.getElementById('moduleMenu');
       if (!box) return;
+      if (menu) menu.remove();
       box.innerHTML = '';
       const cur = Store.state.settings.currentSpace;
-      const item = (id, name, color, ico) => h('button', {
-        type: 'button', class: 'nav-item space-item' + (cur === id ? ' active' : ''),
-        onclick: () => this.switchTo(id),
-      }, h('span', { class: 'space-badge', style: color ? { background: color } : null }, icon(ico || 'board', 13)), name);
-      box.append(item('', 'Все пространства', null, 'board'));
-      Store.state.spaces.forEach((sp) => box.append(item(sp.id, sp.name, sp.color, 'board')));
+      if (this.expandedId === undefined) this.expandedId = cur || '';
+      const build = (id, name, color) => {
+        const expanded = this.expandedId === id && !!menu;
+        const btn = h('button', {
+          type: 'button', class: 'nav-item space-item' + (cur === id ? ' active' : ''),
+          onclick: () => {
+            if (cur !== id) this.switchTo(id);
+            this.expandedId = expanded ? null : id;
+            this.renderSwitcher();
+          },
+        }, h('span', { class: 'space-badge', style: color ? { background: color } : null }, icon('board', 13)),
+          h('span', { class: 'space-name' }, name),
+          h('span', { class: 'group-arrow' + (expanded ? '' : ' closed') }));
+        const block = h('div', { class: 'space-block' }, btn);
+        if (expanded) block.append(menu);
+        return block;
+      };
+      box.append(build('', 'Все пространства', null));
+      Store.state.spaces.forEach((sp) => box.append(build(sp.id, sp.name, sp.color)));
       box.append(h('button', { type: 'button', class: 'nav-item space-manage', onclick: () => this.open() }, icon('plus', 13), 'Новое пространство'));
+      if (menu && !box.contains(menu)) {
+        const nav = document.querySelector('.sidebar .nav');
+        if (nav) { menu.classList.add('hidden'); nav.append(menu); }
+      }
     },
 
     openSwitcher() {
@@ -3141,6 +3179,13 @@ window.PLANNER_CONFIG = {
 
     document.querySelectorAll('.sidebar [data-view], .bottom-nav [data-view]').forEach((b) => b.addEventListener('click', () => App.show(b.dataset.view)));
     document.querySelectorAll('[data-action="theme"]').forEach((b) => b.addEventListener('click', () => Theme.open()));
+    document.querySelectorAll('.group-title').forEach((b) => b.addEventListener('click', () => {
+      const body = document.querySelector('[data-group-body="' + b.dataset.group + '"]');
+      const arrow = b.querySelector('.group-arrow');
+      if (!body) return;
+      const collapsed = body.classList.toggle('hidden');
+      if (arrow) arrow.classList.toggle('closed', collapsed);
+    }));
     document.getElementById('addTop').addEventListener('click', () => App.add());
     document.getElementById('addBottom').addEventListener('click', () => App.add());
     const moreBtn = document.getElementById('moreBtn');
