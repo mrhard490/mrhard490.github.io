@@ -632,6 +632,39 @@ select option { background: var(--bg-2); color: var(--text); }
 .chip.on-expense { background: var(--red); border-color: var(--red); color: #fff; }
 .chip.on-income { background: var(--green); border-color: var(--green); color: #fff; }
 
+/* Финансы: кружки */
+.fin-coins { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 8px; }
+.fin-coin { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; cursor: pointer; color: var(--text); padding: 0; }
+.fin-coin-face { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; transition: transform .12s; }
+.fin-coin:hover .fin-coin-face { transform: scale(1.06); }
+.fin-coin-name { font-size: 11px; text-align: center; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.fin-coin-sub { font-size: 11px; font-weight: 600; color: var(--green); }
+.fin-coin-sub.muted { color: var(--dim); font-weight: 400; }
+.fin-fab { position: fixed; right: 26px; bottom: 26px; width: 62px; height: 62px; border-radius: 50%; border: none; background: linear-gradient(135deg, #f7c948, #f0a92e); color: #4a3200; font-size: 30px; cursor: pointer; box-shadow: 0 10px 26px rgba(0,0,0,.35); z-index: 40; }
+.fin-fab:hover { transform: scale(1.05); }
+
+/* Финансы: калькулятор операции */
+.calc-modal { width: min(420px, 94vw); }
+.calc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.calc-sel { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font-size: 13px; }
+.calc-arrow { color: var(--dim); font-size: 18px; }
+.calc-kind { font-size: 11px; padding: 3px 8px; border-radius: 8px; flex: none; }
+.calc-kind.exp { background: rgba(255,92,108,.18); color: var(--red); }
+.calc-kind.inc { background: rgba(110,231,135,.18); color: var(--green); }
+.calc-note { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+.calc-display { background: rgba(0,0,0,.35); border-radius: 14px; padding: 20px 18px; display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; overflow: hidden; }
+.calc-expr { font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-cur { font-size: 18px; color: var(--dim); }
+.calc-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.calc-key { height: 52px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--text); font-size: 18px; cursor: pointer; }
+.calc-key:hover { background: rgba(255,255,255,.1); }
+.calc-key.op { color: var(--accent); }
+.calc-key.eq { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.calc-foot { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+.calc-date { margin-left: auto; }
+.field.check { display: flex; align-items: center; gap: 8px; }
+.sched-block { margin-top: 12px; border-top: 1px solid var(--line-2); padding-top: 8px; }
+
 </style>
 </head>
 <body>
@@ -1031,7 +1064,20 @@ window.PLANNER_CONFIG = {
     s.habits.forEach((hb) => { if (!hb.log || typeof hb.log !== 'object') hb.log = {}; });
     s.goals.forEach((g) => { if (!('done' in g)) g.done = false; });
     s.finTx.forEach((t) => { if (typeof t.amount !== 'number') t.amount = 0; });
-    s.debts.forEach((d) => { if (!d.paidLog || typeof d.paidLog !== 'object') d.paidLog = {}; if (!d.monthly) d.monthly = 0; if (!d.total) d.total = 0; });
+    s.debts.forEach((d) => {
+      if (!d.monthly) d.monthly = 0;
+      if (!d.total) d.total = 0;
+      /* старый формат (paidLog) → список платежей */
+      if (!Array.isArray(d.payments)) {
+        d.payments = [];
+        if (d.paidLog && typeof d.paidLog === 'object') {
+          Object.keys(d.paidLog).forEach((k) => {
+            const v = Number(d.paidLog[k]) || 0;
+            if (v) d.payments.push({ id: uid(), date: k + '-01', amount: v, accountId: d.accountId || '' });
+          });
+        }
+      }
+    });
     return s;
   }
 
@@ -3055,14 +3101,14 @@ window.PLANNER_CONFIG = {
 
 </script>
 <script>
-/* Финансы: счета, категории с лимитами, операции (доходы/расходы),
-   график за 6 месяцев и долги с раскидкой платежей по месяцам. */
+/* Финансы: главный экран с кружками (доходы / счета / категории),
+   добавление операции через калькулятор (счёт → категория → сумма → дата),
+   операции, счета и категории, долги с раскидкой платежей и корректировками. */
 (function () {
   'use strict';
   const { h, icon, D, Modal, toast } = UI;
 
   const M_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-  const M_LONG = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 
   function money(v) {
     const n = Math.round(Number(v) || 0);
@@ -3091,7 +3137,7 @@ window.PLANNER_CONFIG = {
       .reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
   }
   function debtPaid(d) {
-    return Object.values(d.paidLog || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+    return (d.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
   }
   /* раскидка остатка по месяцам */
   function debtSchedule(d) {
@@ -3111,10 +3157,10 @@ window.PLANNER_CONFIG = {
 
   const Finance = {
     id: 'finance', title: 'Финансы', addLabel: 'Операция',
-    section: null, tab: 'overview', expanded: {}, query: '',
+    section: null, tab: 'overview', expanded: {}, filter: null,
 
     activate() { this.render(); },
-    add() { TxModal.open(); },
+    add() { CalcModal.open(); },
 
     render() {
       if (!this.section) return;
@@ -3129,79 +3175,60 @@ window.PLANNER_CONFIG = {
       else this.renderDebts(s);
     },
 
-    /* ---------- Обзор ---------- */
+    /* ---------- Обзор: кружки как в CoinKeeper ---------- */
     renderOverview(s) {
       const st = Store.state;
       const key = thisMonth();
       const balance = st.accounts.reduce((sum, a) => sum + accountBalance(a), 0);
-      const inc = monthSum(key, 'income');
       const exp = monthSum(key, 'expense');
-      const debtTotal = st.debts.reduce((sum, d) => sum + (Number(d.total) || 0), 0);
-      const debtLeft = st.debts.reduce((sum, d) => sum + Math.max(0, (Number(d.total) || 0) - debtPaid(d)), 0);
+      const planned = st.debts.reduce((sum, d) => sum + (debtLeft(d) > 0 ? (Number(d.monthly) || 0) : 0), 0);
 
+      /* шапка: три показателя */
       s.append(h('div', { class: 'fin-cards' },
         this.card('Баланс', money(balance), 'budget', balance >= 0 ? 'var(--green)' : 'var(--red)'),
-        this.card('Доходы за месяц', money(inc), 'upload', 'var(--green)'),
         this.card('Расходы за месяц', money(exp), 'download', 'var(--red)'),
-        this.card('Остаток по долгам', money(debtLeft), 'budget', debtLeft > 0 ? 'var(--red)' : 'var(--green)')));
+        this.card('В планах (долги)', money(planned), 'clock', 'var(--accent)')));
 
-      /* график за 6 месяцев */
-      const months = [];
-      const now = new Date();
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const k = ym(d.getFullYear(), d.getMonth());
-        months.push({ key: k, label: M_SHORT[d.getMonth()], inc: monthSum(k, 'income'), exp: monthSum(k, 'expense') });
-      }
-      const max = Math.max(1, ...months.map((m) => Math.max(m.inc, m.exp)));
-      const W = 640, H = 190, pad = 26, bw = Math.min(34, (W - pad * 2) / (months.length * 2.6));
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      svg.setAttribute('class', 'fin-chart');
-      const bar = (x, val, color) => {
-        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        const hh = Math.round((val / max) * (H - pad * 2));
-        r.setAttribute('x', x); r.setAttribute('y', H - pad - hh);
-        r.setAttribute('width', bw); r.setAttribute('height', Math.max(0, hh));
-        r.setAttribute('rx', 4); r.setAttribute('fill', color);
-        svg.appendChild(r);
-      };
-      const text = (x, y, str) => {
-        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle');
-        t.setAttribute('class', 'fin-chart-label'); t.textContent = str;
-        svg.appendChild(t);
-      };
-      months.forEach((m, i) => {
-        const x = pad + i * ((W - pad * 2) / months.length) + (W - pad * 2) / months.length / 2;
-        bar(x - bw - 2, m.inc, 'var(--green)');
-        bar(x + 2, m.exp, 'var(--red)');
-        text(x, H - 8, m.label);
-      });
+      /* доходы */
+      const income = st.finCats.filter((c) => c.kind === 'income');
       s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, icon('budget', 18), 'Доходы и расходы'),
-          h('div', { class: 'chips' },
-            h('span', { class: 'chip', style: { color: 'var(--green)' } }, '● Доходы'),
-            h('span', { class: 'chip', style: { color: 'var(--red)' } }, '● Расходы'))),
-        svg));
+        h('div', { class: 'panel-head' }, h('h2', null, 'Доходы'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
+        income.length ? h('div', { class: 'fin-coins' }, income.map((c) => {
+          const got = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount > 0).reduce((s2, t) => s2 + t.amount, 0);
+          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }));
+        })) : h('p', { class: 'stat' }, 'Добавьте источники дохода: Зарплата, Подарки, Проценты…')));
 
-      /* лимиты категорий за месяц */
+      /* счета */
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, 'Счета'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
+        st.accounts.length ? h('div', { class: 'fin-coins' }, st.accounts.map((a) =>
+          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, true)))
+          : h('p', { class: 'stat' }, 'Счетов пока нет — добавьте во вкладке «Счета и категории».')));
+
+      /* категории расходов */
       const cats = st.finCats.filter((c) => c.kind === 'expense');
-      const rows = cats.map((c) => {
-        const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0)
-          .reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
-        return { c, spent };
-      });
       s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, icon('board', 18), 'Категории в этом месяце')),
-        rows.length ? rows.map(({ c, spent }) => {
-          const pct = c.limit > 0 ? Math.min(100, Math.round(spent / c.limit * 100)) : (spent > 0 ? 100 : 0);
-          return h('div', { class: 'fin-cat-row' },
-            h('span', { class: 'dot', style: { background: c.color } }),
-            h('span', { class: 'fin-cat-name' }, c.name),
-            h('div', { class: 'fin-bar' }, h('i', { style: { width: pct + '%', background: c.limit > 0 && spent > c.limit ? 'var(--red)' : c.color } })),
-            h('span', { class: 'fin-cat-sum' }, money(spent) + (c.limit > 0 ? ' из ' + money(c.limit) : '')));
-        }) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте их во вкладке «Счета и категории».')));
+        h('div', { class: 'panel-head' }, h('h2', null, 'Расходы'),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
+        cats.length ? h('div', { class: 'fin-coins' }, cats.map((c) => {
+          const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0).reduce((s2, t) => s2 + Math.abs(t.amount), 0);
+          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }));
+        })) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте во вкладке «Счета и категории».')));
+
+      /* большая кнопка «+» */
+      s.append(h('button', { type: 'button', class: 'fin-fab', title: 'Добавить операцию', onclick: () => CalcModal.open() }, '+'));
+    },
+
+    /* круглый кружок-иконка */
+    coin(name, color, sub1, sub2, onclick, filled) {
+      return h('button', { type: 'button', class: 'fin-coin', title: name, onclick },
+        h('span', { class: 'fin-coin-face', style: filled ? { background: color } : { background: (color || 'var(--accent)') + '22', color: color || 'var(--accent)' } },
+          icon('budget', 22)),
+        h('span', { class: 'fin-coin-name' }, name),
+        h('span', { class: 'fin-coin-sub' }, sub1),
+        sub2 ? h('span', { class: 'fin-coin-sub muted' }, sub2) : null);
     },
 
     card(title, value, ico, color) {
@@ -3213,11 +3240,20 @@ window.PLANNER_CONFIG = {
     /* ---------- Операции ---------- */
     renderTx(s) {
       const st = Store.state;
-      const list = [...st.finTx].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+      let list = [...st.finTx];
+      if (this.filter) {
+        list = list.filter((t) => this.filter.kind === 'acc' ? t.accountId === this.filter.id : t.catId === this.filter.id);
+      }
+      list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
       const panel = h('div', { class: 'panel' },
         h('div', { class: 'panel-head' }, h('h2', null, icon('task', 18), 'Операции'),
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => TxModal.open() }, icon('plus', 14), 'Операция')));
-      if (!list.length) panel.append(h('p', { class: 'stat' }, 'Пока нет операций. Нажмите «Операция», чтобы записать доход или расход.'));
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => CalcModal.open() }, icon('plus', 14), 'Операция')));
+      if (this.filter) {
+        panel.append(h('div', { class: 'chips', style: { marginBottom: '8px' } },
+          h('button', { type: 'button', class: 'chip active', onclick: () => { this.filter = null; this.render(); } },
+            'Фильтр: ' + (this.filter.name || '') + ' ✕')));
+      }
+      if (!list.length) panel.append(h('p', { class: 'stat' }, 'Пока нет операций. Нажмите «Операция» или большой «+» на обзоре.'));
       let day = null;
       list.forEach((t) => {
         const dkey = t.date || '';
@@ -3232,7 +3268,7 @@ window.PLANNER_CONFIG = {
         }
         const c = catById(t.catId);
         const a = accById(t.accountId);
-        panel.append(h('button', { type: 'button', class: 'fin-row', onclick: () => TxModal.open(t) },
+        panel.append(h('button', { type: 'button', class: 'fin-row', onclick: () => CalcModal.open(null, t) },
           h('span', { class: 'dot', style: { background: c ? c.color : 'var(--dim)' } }),
           h('span', { class: 'fin-row-main' },
             h('b', null, t.title || (t.amount < 0 ? 'Расход' : 'Доход')),
@@ -3245,7 +3281,6 @@ window.PLANNER_CONFIG = {
     /* ---------- Счета и категории ---------- */
     renderAccounts(s) {
       const st = Store.state;
-      /* счета */
       const accList = h('div', { class: 'fin-rows' });
       st.accounts.forEach((a) => {
         const name = h('input', { type: 'text', value: a.name, onchange: (e) => { a.name = e.target.value.trim() || a.name; a.updatedAt = nowISO(); Store.commit(); } });
@@ -3255,7 +3290,6 @@ window.PLANNER_CONFIG = {
           h('span', { class: 'fin-row-sum' }, money(accountBalance(a))),
           h('button', { type: 'button', class: 'icon-btn sm', title: 'Удалить', onclick: () => {
             st.accounts = st.accounts.filter((x) => x.id !== a.id);
-            a.updatedAt = nowISO();
             Store.commit(); toast('Счёт удалён');
           } }, icon('trash', 14))));
       });
@@ -3270,7 +3304,6 @@ window.PLANNER_CONFIG = {
         Store.commit(); toast('Счёт добавлен');
       } }, accName, accColor, accStart, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
 
-      /* категории */
       const catList = h('div', { class: 'fin-rows' });
       st.finCats.forEach((c) => {
         const name = h('input', { type: 'text', value: c.name, onchange: (e) => { c.name = e.target.value.trim() || c.name; c.updatedAt = nowISO(); Store.commit(); } });
@@ -3315,7 +3348,7 @@ window.PLANNER_CONFIG = {
       const st = Store.state;
       const total = st.debts.reduce((sum, d) => sum + (Number(d.total) || 0), 0);
       const paid = st.debts.reduce((sum, d) => sum + debtPaid(d), 0);
-      const monthly = st.debts.reduce((sum, d) => sum + (Number(d.monthly) || 0), 0);
+      const monthly = st.debts.reduce((sum, d) => sum + (debtLeft(d) > 0 ? (Number(d.monthly) || 0) : 0), 0);
 
       s.append(h('div', { class: 'fin-cards' },
         this.card('Сумма долгов', money(total), 'budget', 'var(--red)'),
@@ -3329,11 +3362,12 @@ window.PLANNER_CONFIG = {
 
       st.debts.forEach((d) => {
         const paidSum = debtPaid(d);
-        const left = Math.max(0, (Number(d.total) || 0) - paidSum);
+        const left = debtLeft(d);
         const pct = d.total > 0 ? Math.min(100, Math.round(paidSum / d.total * 100)) : 0;
         const sched = debtSchedule(d);
         const payoff = sched.length ? monthLabel(sched[sched.length - 1].key) : '—';
         const open = !!this.expanded[d.id];
+        const acc = accById(d.accountId);
         panel.append(h('div', { class: 'debt-card' + (left <= 0 ? ' done' : '') },
           h('div', { class: 'debt-head' },
             h('b', null, d.name || 'Долг'),
@@ -3343,74 +3377,135 @@ window.PLANNER_CONFIG = {
           h('div', { class: 'debt-meta' },
             h('span', { class: 'stat' }, 'всего ' + money(d.total)),
             h('span', { class: 'stat' }, 'в месяц ' + money(d.monthly)),
-            h('span', { class: 'stat' }, 'закрыт: ' + payoff)),
+            h('span', { class: 'stat' }, 'закрыт: ' + payoff),
+            acc ? h('span', { class: 'stat' }, 'платёж с: ' + acc.name) : null),
           h('div', { class: 'debt-actions' },
             left > 0 ? h('button', { type: 'button', class: 'ghost sm', onclick: () => PayModal.open(d) }, icon('check', 14), 'Внести платёж') : null,
+            h('button', { type: 'button', class: 'ghost sm', onclick: () => AdjustModal.open(d) }, icon('budget', 14), 'Изменить сумму'),
             sched.length ? h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.expanded[d.id] = !open; this.render(); } },
-              icon(open ? 'chevronDown' : 'chevronRight', 14), open ? 'Скрыть раскидку' : 'Раскидка по месяцам') : null),
+              icon(open ? 'chevronDown' : 'chevronRight', 14), open ? 'Скрыть' : 'Раскидка и платежи') : null),
           open ? h('div', { class: 'sched' },
             h('div', { class: 'sched-row head' }, h('span', null, 'Месяц'), h('span', null, 'Платёж'), h('span', null, 'Остаток')),
             sched.map((r) => h('div', { class: 'sched-row' },
               h('span', null, monthLabel(r.key)),
               h('span', null, money(r.pay)),
-              h('span', null, money(r.rest))))) : null));
+              h('span', null, money(r.rest)))),
+            (d.payments || []).length ? h('div', { class: 'sched-block' },
+              h('div', { class: 'sched-row head' }, h('span', null, 'Платежи'), h('span', null, 'Сумма'), h('span', null, '')),
+              [...d.payments].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map((p) => h('div', { class: 'sched-row' },
+                h('span', null, p.date ? D.fmtDM(p.date + 'T00:00') : '—'),
+                h('span', null, money(p.amount)),
+                h('span', null, h('button', { type: 'button', class: 'icon-btn sm', title: 'Отменить платёж', onclick: () => {
+                  d.payments = d.payments.filter((x) => x.id !== p.id);
+                  d.updatedAt = nowISO();
+                  Store.commit(); toast('Платёж отменён');
+                } }, icon('trash', 14)))))) : null) : null));
       });
       s.append(panel);
     },
   };
 
-  /* ---------- Карточка операции ---------- */
-  const TxModal = {
-    open(tx, defaults) {
-      const isNew = !tx;
+  function debtLeft(d) {
+    return Math.max(0, (Number(d.total) || 0) - debtPaid(d));
+  }
+
+  /* ---------- Калькулятор операции: счёт → категория → сумма → дата ---------- */
+  const CalcModal = {
+    open(pre, tx) {
       const st = Store.state;
-      const d = tx ? Object.assign({}, tx) : Object.assign({
-        id: uid(), date: todayYMD(), title: '', amount: 0, catId: (st.finCats.find((c) => c.kind === 'expense') || {}).id || '',
-        accountId: (st.accounts[0] || {}).id || '', note: '', createdAt: nowISO(), updatedAt: nowISO(),
-      }, defaults || {});
-      let kind = (tx && d.amount > 0) ? 'income' : 'expense';
-
-      const kindChips = h('div', { class: 'chips' },
-        h('button', { type: 'button', class: 'chip', onclick: () => { kind = 'expense'; drawKind(); } }, '− Расход'),
-        h('button', { type: 'button', class: 'chip', onclick: () => { kind = 'income'; drawKind(); } }, '+ Доход'));
-      const drawKind = () => {
-        const expBtn = kindChips.children[0], incBtn = kindChips.children[1];
-        expBtn.className = 'chip' + (kind === 'expense' ? ' active on-expense' : '');
-        incBtn.className = 'chip' + (kind === 'income' ? ' active on-income' : '');
-        cat.innerHTML = '';
-        st.finCats.filter((c) => c.kind === kind).forEach((c) => cat.append(h('option', { value: c.id, selected: c.id === d.catId }, c.name)));
+      const isNew = !tx;
+      const d = tx ? Object.assign({}, tx) : {
+        id: uid(), date: todayYMD(), title: '', amount: 0,
+        catId: (pre && pre.catId) || (st.finCats.find((c) => c.kind === 'expense') || {}).id || '',
+        accountId: (pre && pre.accountId) || (st.accounts[0] || {}).id || '',
+        note: '', createdAt: nowISO(), updatedAt: nowISO(),
       };
-      const title = h('input', { type: 'text', placeholder: 'Например: Продукты, Зарплата', value: d.title || '', required: true });
-      const sum = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Сумма, ₽', value: String(Math.abs(d.amount) || ''), required: true });
-      const date = h('input', { type: 'date', value: d.date || todayYMD() });
-      const cat = h('select', { 'aria-label': 'Категория' });
-      const acc = h('select', { 'aria-label': 'Счёт' },
-        st.accounts.map((a) => h('option', { value: a.id, selected: a.id === d.accountId }, a.name)));
-      const note = h('textarea', { rows: 2, placeholder: 'Заметка (необязательно)', value: d.note || '' });
-      drawKind();
+      let kind = tx ? (d.amount > 0 ? 'income' : 'expense') : (d.catId ? (catById(d.catId) || {}).kind || 'expense' : 'expense');
+      let expr = tx ? String(Math.abs(d.amount) || '') : '';
+      let date = d.date || todayYMD();
 
-      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
-        e.preventDefault();
-        const v = Number(sum.value);
-        if (!title.value.trim() || !v) { toast('Укажите название и сумму'); return; }
-        d.title = title.value.trim();
-        d.amount = kind === 'expense' ? -Math.abs(v) : Math.abs(v);
-        d.date = date.value || todayYMD();
-        d.catId = cat.value;
-        d.accountId = acc.value;
+      /* шапка: [X] Счёт > Категория [✓] */
+      const accSel = h('select', { class: 'calc-sel', 'aria-label': 'Счёт' },
+        st.accounts.map((a) => h('option', { value: a.id, selected: a.id === d.accountId }, a.name)));
+      const catSel = h('select', { class: 'calc-sel', 'aria-label': 'Категория', onchange: () => { kind = (catById(catSel.value) || {}).kind || kind; updKind(); } },
+        h('optgroup', { label: 'Расходы' }, st.finCats.filter((c) => c.kind === 'expense').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, c.name))),
+        h('optgroup', { label: 'Доходы' }, st.finCats.filter((c) => c.kind === 'income').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, c.name))));
+      const kindTag = h('span', { class: 'calc-kind' });
+      const updKind = () => {
+        kindTag.textContent = kind === 'expense' ? 'расход' : 'доход';
+        kindTag.className = 'calc-kind ' + (kind === 'expense' ? 'exp' : 'inc');
+        [...catSel.querySelectorAll('option')].forEach((o) => { o.selected = o.value === catSel.value; });
+      };
+
+      /* заметка */
+      const note = h('input', { type: 'text', class: 'calc-note', placeholder: 'Комментарий: Книги, кафе…', value: d.note || '' });
+
+      /* дисплей */
+      const display = h('div', { class: 'calc-display' }, h('span', { class: 'calc-expr' }, '0'), h('span', { class: 'calc-cur' }, '₽'));
+      const updDisplay = () => {
+        display.querySelector('.calc-expr').textContent = expr === '' ? '0' : expr;
+      };
+      const push = (str) => { expr += str; updDisplay(); };
+      const evaluate = () => {
+        if (!expr) return;
+        const src = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/\s/g, '');
+        if (!/^[0-9+\-*/().]+$/.test(src)) { toast('Неверное выражение'); return; }
+        try {
+          const val = Function('"use strict"; return (' + src + ')')();
+          if (typeof val === 'number' && isFinite(val)) { expr = String(Math.round(val * 100) / 100).replace('.', ','); updDisplay(); }
+        } catch (err) { toast('Неверное выражение'); }
+      };
+
+      /* клавиатура */
+      const keys = ['(', ')', 'C', '%', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', ',', '0', '⌫', '+', '='];
+      const pad = h('div', { class: 'calc-pad' }, keys.map((k) => {
+        const cls = 'calc-key' + (k === '=' ? ' eq' : (/^[+\-−×÷]$/.test(k) ? ' op' : ''));
+        return h('button', { type: 'button', class: cls, onclick: () => {
+          if (k === 'C') { expr = ''; updDisplay(); }
+          else if (k === '⌫') { expr = expr.slice(0, -1); updDisplay(); }
+          else if (k === '=') evaluate();
+          else if (k === '%') { const v = Number(expr.replace(',', '.')); if (v) { expr = String(Math.round(v) / 100).replace('.', ','); updDisplay(); } }
+          else push(k);
+        } }, k);
+      }));
+
+      /* дата: вчера / сегодня / календарь */
+      const dateChip = (label, val) => h('button', {
+        type: 'button', class: 'chip' + (date === val ? ' active' : ''),
+        onclick: (e) => {
+          date = val;
+          [...foot.querySelectorAll('.chip')].forEach((b) => b.classList.remove('active'));
+          e.currentTarget.classList.add('active');
+          dateInput.value = val;
+        },
+      }, label);
+      const dateInput = h('input', { type: 'date', class: 'calc-date', value: date, onchange: (e) => { date = e.target.value; } });
+      const yDate = D.ymd(D.addDays(new Date(), -1));
+      const foot = h('div', { class: 'calc-foot' },
+        dateChip('Вчера', yDate), dateChip('Сегодня', todayYMD()), dateInput);
+
+      const confirm = () => {
+        const src = (expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/\s/g, '');
+        let v = Number(src);
+        if (!src || !isFinite(v) || !v) { toast('Введите сумму'); return; }
+        v = Math.abs(v);
+        d.title = note.value.trim() || (catById(catSel.value) || {}).name || (kind === 'expense' ? 'Расход' : 'Доход');
+        d.amount = kind === 'expense' ? -v : v;
+        d.catId = catSel.value;
+        d.accountId = accSel.value;
         d.note = note.value.trim();
+        d.date = date || todayYMD();
         d.updatedAt = nowISO();
         if (isNew) st.finTx.push(d); else Object.assign(tx, d);
         Store.commit(); Modal.close(); toast(isNew ? 'Операция добавлена' : 'Сохранено');
-      } },
-        h('div', { class: 'modal-head' }, h('b', null, isNew ? 'Новая операция' : 'Операция'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
-        kindChips,
-        h('label', { class: 'field' }, 'Название', title),
-        h('label', { class: 'field' }, 'Сумма', sum),
-        h('label', { class: 'field' }, 'Дата', date),
-        h('label', { class: 'field' }, 'Категория', cat),
-        h('label', { class: 'field' }, 'Счёт', acc),
-        h('label', { class: 'field' }, 'Заметка', note),
+      };
+
+      const form = h('form', { class: 'modal calc-modal', onsubmit: (e) => { e.preventDefault(); confirm(); } },
+        h('div', { class: 'calc-head' },
+          h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x')),
+          accSel, h('span', { class: 'calc-arrow' }, '›'), catSel, kindTag,
+          h('button', { type: 'button', class: 'icon-btn', title: 'Готово', onclick: confirm }, icon('check'))),
+        note, display, pad, foot,
         h('div', { class: 'modal-actions' },
           isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
             st.finTx = st.finTx.filter((x) => x.id !== tx.id);
@@ -3419,6 +3514,7 @@ window.PLANNER_CONFIG = {
           h('span', { class: 'spacer' }),
           h('button', { type: 'submit', class: 'primary' }, isNew ? 'Добавить' : 'Сохранить')));
       Modal.open(form);
+      updKind();
     },
   };
 
@@ -3428,16 +3524,20 @@ window.PLANNER_CONFIG = {
       const isNew = !debt;
       const st = Store.state;
       const d = debt ? Object.assign({}, debt) : {
-        id: uid(), name: '', total: 0, monthly: 0, paidLog: {}, note: '', createdAt: nowISO(), updatedAt: nowISO(),
+        id: uid(), name: '', total: 0, monthly: 0, accountId: (st.accounts[0] || {}).id || '', payments: [], note: '', createdAt: nowISO(), updatedAt: nowISO(),
       };
       const name = h('input', { type: 'text', placeholder: 'Например: Кредит ОЗОН', value: d.name || '', required: true });
       const total = h('input', { type: 'number', min: '0', placeholder: 'Сумма долга, ₽', value: String(d.total || ''), required: true });
       const monthly = h('input', { type: 'number', min: '0', placeholder: 'Платёж в месяц, ₽', value: String(d.monthly || '') });
+      const accSel = h('select', { 'aria-label': 'Счёт' },
+        h('option', { value: '' }, '— без счёта —'),
+        st.accounts.map((a) => h('option', { value: a.id, selected: a.id === d.accountId }, a.name)));
+      const creditChk = h('input', { type: 'checkbox', checked: !!d.credit });
       const note = h('textarea', { rows: 2, placeholder: 'Заметка: банк, ставка, номер договора…', value: d.note || '' });
 
       const preview = h('p', { class: 'stat' }, '');
       const updPreview = () => {
-        const tmp = { total: Number(total.value) || 0, monthly: Number(monthly.value) || 0, paidLog: d.paidLog || {} };
+        const tmp = { total: Number(total.value) || 0, monthly: Number(monthly.value) || 0, payments: [] };
         const sched = debtSchedule(tmp);
         preview.textContent = sched.length
           ? 'При таком платеже долг закроется: ' + monthLabel(sched[sched.length - 1].key) + ' · всего платежей: ' + sched.length
@@ -3454,7 +3554,14 @@ window.PLANNER_CONFIG = {
         d.name = name.value.trim();
         d.total = v;
         d.monthly = Number(monthly.value) || 0;
+        d.accountId = accSel.value;
         d.note = note.value.trim();
+        if (!Array.isArray(d.payments)) d.payments = [];
+        if (isNew && creditChk.checked && accSel.value) {
+          /* зачисление: долг был получен на счёт */
+          st.finTx.push({ id: uid(), date: todayYMD(), title: 'Зачисление по долгу: ' + d.name, amount: v, catId: '', accountId: accSel.value, note: '', createdAt: nowISO(), updatedAt: nowISO() });
+          d.credit = true;
+        }
         d.updatedAt = nowISO();
         if (isNew) st.debts.push(d); else Object.assign(debt, d);
         Store.commit(); Modal.close(); toast(isNew ? 'Долг добавлен — раскидайте платежи' : 'Сохранено');
@@ -3464,6 +3571,8 @@ window.PLANNER_CONFIG = {
         h('label', { class: 'field' }, 'Сумма долга', total),
         h('label', { class: 'field' }, 'Платёж в месяц', monthly),
         preview,
+        h('label', { class: 'field' }, 'Счёт для платежей', accSel),
+        isNew ? h('label', { class: 'field check' }, creditChk, ' Зачислить сумму долга на счёт (деньги были получены)') : null,
         h('label', { class: 'field' }, 'Заметка', note),
         h('div', { class: 'modal-actions' },
           isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
@@ -3479,22 +3588,35 @@ window.PLANNER_CONFIG = {
   /* ---------- Внести платёж по долгу ---------- */
   const PayModal = {
     open(debt) {
-      const left = Math.max(0, (Number(debt.total) || 0) - debtPaid(debt));
-      const sum = h('input', { type: 'number', min: '0', placeholder: 'Сумма, ₽', value: String(Math.min(left, Number(debt.monthly) || left) || '') , required: true });
+      const st = Store.state;
+      const left = debtLeft(debt);
+      const sum = h('input', { type: 'number', min: '0', placeholder: 'Сумма, ₽', value: String(Math.min(left, Number(debt.monthly) || left) || ''), required: true });
+      const date = h('input', { type: 'date', value: todayYMD() });
+      const accSel = h('select', { 'aria-label': 'Счёт' },
+        h('option', { value: '' }, '— не указывать —'),
+        st.accounts.map((a) => h('option', { value: a.id, selected: a.id === (debt.accountId || '') }, a.name)));
+      const writeOff = h('input', { type: 'checkbox' });
       const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
         e.preventDefault();
         const v = Number(sum.value);
         if (!v) { toast('Укажите сумму'); return; }
-        const key = thisMonth();
-        debt.paidLog = debt.paidLog || {};
-        debt.paidLog[key] = (Number(debt.paidLog[key]) || 0) + v;
+        debt.payments = debt.payments || [];
+        const payment = { id: uid(), date: date.value || todayYMD(), amount: v, accountId: accSel.value };
+        debt.payments.push(payment);
+        if (writeOff.checked && accSel.value) {
+          /* списание платежа со счёта */
+          st.finTx.push({ id: uid(), date: payment.date, title: 'Платёж по долгу: ' + (debt.name || ''), amount: -v, catId: '', accountId: accSel.value, note: '', createdAt: nowISO(), updatedAt: nowISO() });
+        }
         debt.updatedAt = nowISO();
         Store.commit(); Modal.close();
-        toast(Math.max(0, left - v) <= 0 ? 'Долг погашен! 🎉' : 'Платёж учтён');
+        toast(debtLeft(debt) <= 0 ? 'Долг погашен! 🎉' : 'Платёж учтён');
       } },
         h('div', { class: 'modal-head' }, h('b', null, 'Платёж по долгу'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
         h('p', { class: 'stat' }, (debt.name || 'Долг') + ' · осталось ' + money(left)),
         h('label', { class: 'field' }, 'Сумма платежа', sum),
+        h('label', { class: 'field' }, 'Дата', date),
+        h('label', { class: 'field' }, 'Счёт', accSel),
+        h('label', { class: 'field check' }, writeOff, ' Списать сумму со счёта'),
         h('div', { class: 'modal-actions' },
           h('span', { class: 'spacer' }),
           h('button', { type: 'submit', class: 'primary' }, 'Внести')));
@@ -3502,10 +3624,43 @@ window.PLANNER_CONFIG = {
     },
   };
 
+  /* ---------- Корректировка суммы долга ---------- */
+  const AdjustModal = {
+    open(debt) {
+      let mode = 'add';
+      const chips = h('div', { class: 'chips' },
+        h('button', { type: 'button', class: 'chip active on-income', onclick: () => { mode = 'add'; upd(); } }, '+ Добавить к долгу'),
+        h('button', { type: 'button', class: 'chip', onclick: () => { mode = 'sub'; upd(); } }, '− Уменьшить долг'));
+      const upd = () => {
+        chips.children[0].className = 'chip' + (mode === 'add' ? ' active on-income' : '');
+        chips.children[1].className = 'chip' + (mode === 'sub' ? ' active on-expense' : '');
+      };
+      const sum = h('input', { type: 'number', min: '0', placeholder: 'Сумма, ₽', required: true });
+      const form = h('form', { class: 'modal modal-narrow', onsubmit: (e) => {
+        e.preventDefault();
+        const v = Number(sum.value);
+        if (!v) { toast('Укажите сумму'); return; }
+        if (mode === 'add') debt.total = (Number(debt.total) || 0) + v;
+        else debt.total = Math.max(debtPaid(debt), (Number(debt.total) || 0) - v);
+        debt.updatedAt = nowISO();
+        Store.commit(); Modal.close(); toast('Сумма долга обновлена');
+      } },
+        h('div', { class: 'modal-head' }, h('b', null, 'Изменить сумму долга'), h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x'))),
+        h('p', { class: 'stat' }, (debt.name || 'Долг') + ' · сейчас ' + money(debt.total) + ' · осталось ' + money(debtLeft(debt))),
+        chips,
+        h('label', { class: 'field' }, 'Сумма', sum),
+        h('div', { class: 'modal-actions' },
+          h('span', { class: 'spacer' }),
+          h('button', { type: 'submit', class: 'primary' }, 'Применить')));
+      Modal.open(form);
+    },
+  };
+
   window.Finance = Finance;
-  window.TxModal = TxModal;
+  window.CalcModal = CalcModal;
   window.DebtModal = DebtModal;
   window.PayModal = PayModal;
+  window.AdjustModal = AdjustModal;
 })();
 
 </script>
