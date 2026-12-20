@@ -590,6 +590,9 @@ select option { background: var(--bg-2); color: var(--text); }
 .connect-row:hover { border-color: var(--accent); background: rgba(124,108,244,.12); }
 .connect-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* заголовку «Приложения» — воздух сверху, чтобы не лез на Календарь */
+.nav > .nav-title { margin-top: 18px; }
+
 </style>
 </head>
 <body>
@@ -633,6 +636,7 @@ select option { background: var(--bg-2); color: var(--text); }
     <div class="sidebar-foot">
       <div class="cloud-box" id="cloudBox"></div>
       <button class="nav-item" data-view="settings" data-icon="budget">Настройки</button>
+      <button class="nav-item space-manage" data-action="new-space" data-icon="plus">Новое пространство</button>
     </div>
   </aside>
 
@@ -3271,7 +3275,6 @@ window.PLANNER_CONFIG = {
       };
       box.append(build('', 'Все пространства', null));
       Store.state.spaces.forEach((sp) => box.append(build(sp.id, sp.name, sp.color)));
-      box.append(h('button', { type: 'button', class: 'nav-item space-manage', onclick: () => this.open() }, icon('plus', 13), 'Новое пространство'));
       if (menu && !box.contains(menu)) {
         const nav = document.querySelector('.sidebar .nav');
         if (nav) { menu.classList.add('hidden'); nav.append(menu); }
@@ -3811,6 +3814,7 @@ window.PLANNER_CONFIG = {
 
     document.querySelectorAll('.sidebar [data-view], .bottom-nav [data-view]').forEach((b) => b.addEventListener('click', () => App.show(b.dataset.view)));
     document.querySelectorAll('[data-action="theme"]').forEach((b) => b.addEventListener('click', () => Theme.open()));
+    document.querySelectorAll('[data-action="new-space"]').forEach((b) => b.addEventListener('click', () => Spaces.open()));
     document.querySelectorAll('.group-title').forEach((b) => b.addEventListener('click', () => {
       const body = document.querySelector('[data-group-body="' + b.dataset.group + '"]');
       const arrow = b.querySelector('.group-arrow');
