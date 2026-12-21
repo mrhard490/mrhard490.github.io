@@ -709,6 +709,31 @@ select option { background: var(--bg-2); color: var(--text); }
 .fin-strip { border-bottom: 1px solid var(--line-2); padding: 14px 4px 16px; }
 .fin-strip b { font-size: 19px; letter-spacing: .2px; }
 
+/* Финансы: аккуратные монетки поменьше */
+.fin-coins { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 14px 6px; }
+.fin-coin { gap: 4px; }
+.fin-coin-face {
+  width: 48px; height: 48px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.22), inset 0 -6px 12px rgba(0,0,0,.14), inset 0 4px 8px rgba(255,255,255,.18);
+}
+.fin-coin:hover .fin-coin-face { transform: translateY(-1px) scale(1.04); box-shadow: 0 8px 16px rgba(0,0,0,.28), inset 0 -6px 12px rgba(0,0,0,.14), inset 0 4px 8px rgba(255,255,255,.18); }
+.fin-coin-emoji { font-size: 19px; }
+.fin-coin-letter { font-size: 17px; }
+.fin-coin-name { font-size: 10px; max-width: 76px; }
+.fin-coin-sub { font-size: 10.5px; }
+.fin-coin-sub.muted { font-size: 10px; }
+.fin-strip { padding: 10px 4px 12px; }
+.fin-strip b { font-size: 17px; }
+
+/* палитра эмодзи */
+.emoji-field { position: relative; flex: none; }
+.emoji-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); font-size: 17px; cursor: pointer; line-height: 1; padding: 0; }
+.emoji-btn:hover { background: rgba(255,255,255,.1); }
+.emoji-palette { position: absolute; z-index: 60; top: 40px; left: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 8px; box-shadow: 0 14px 34px rgba(0,0,0,.45); width: 300px; }
+.emoji-palette.hidden { display: none; }
+.emoji-palette button { border: none; background: none; font-size: 17px; cursor: pointer; border-radius: 8px; padding: 4px 2px; line-height: 1; }
+.emoji-palette button:hover { background: rgba(255,255,255,.12); }
+
 </style>
 </head>
 <body>
@@ -1049,17 +1074,17 @@ window.PLANNER_CONFIG = {
       spaces: [],
       /* Финансы */
       accounts: [
-        { id: 'acc-cash', name: 'Наличные', color: '#f2c94c', start: 0, createdAt: created, updatedAt: created },
-        { id: 'acc-card', name: 'Карта', color: '#4aa8ff', start: 0, createdAt: created, updatedAt: created },
+        { id: 'acc-cash', name: 'Наличные', emoji: '💵', color: '#f2c94c', start: 0, createdAt: created, updatedAt: created },
+        { id: 'acc-card', name: 'Карта', emoji: '💳', color: '#4aa8ff', start: 0, createdAt: created, updatedAt: created },
       ],
       finCats: [
-        { id: 'cat-food', name: 'Продукты', color: '#22c6a8', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-home', name: 'Дом', color: '#ff9f43', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-transport', name: 'Транспорт', color: '#4aa8ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-health', name: 'Здоровье', color: '#ff5c6c', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-fun', name: 'Развлечения', color: '#b388ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-other', name: 'Прочее', color: '#8b95a7', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
-        { id: 'cat-salary', name: 'Зарплата', color: '#6ee787', limit: 0, kind: 'income', createdAt: created, updatedAt: created },
+        { id: 'cat-food', name: 'Продукты', emoji: '🛒', color: '#22c6a8', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-home', name: 'Дом', emoji: '🏠', color: '#ff9f43', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-transport', name: 'Транспорт', emoji: '🚗', color: '#4aa8ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-health', name: 'Здоровье', emoji: '💊', color: '#ff5c6c', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-fun', name: 'Развлечения', emoji: '🎬', color: '#b388ff', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-other', name: 'Прочее', emoji: '📦', color: '#8b95a7', limit: 0, kind: 'expense', createdAt: created, updatedAt: created },
+        { id: 'cat-salary', name: 'Зарплата', emoji: '💰', color: '#6ee787', limit: 0, kind: 'income', createdAt: created, updatedAt: created },
       ],
       finTx: [],
       debts: [],
@@ -3347,7 +3372,7 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         income.length ? h('div', { class: 'fin-coins' }, income.map((c) => {
           const got = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount > 0).reduce((s2, t) => s2 + t.amount, 0);
-          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }), { drag: 'income:' + c.id });
+          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }), { drag: 'income:' + c.id, emoji: c.emoji, fallback: '💰' });
         })) : h('p', { class: 'stat' }, 'Добавьте источники дохода: Зарплата, Подарки, Проценты…')));
 
       /* счета */
@@ -3355,7 +3380,7 @@ window.PLANNER_CONFIG = {
         h('div', { class: 'panel-head' }, h('h2', null, 'Счета'),
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         st.accounts.length ? h('div', { class: 'fin-coins' }, st.accounts.map((a) =>
-          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, { drag: 'account:' + a.id, drop: (e) => dropOnAccount(a, e) })))
+          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, { drag: 'account:' + a.id, drop: (e) => dropOnAccount(a, e), emoji: a.emoji, fallback: '💳' })))
           : h('p', { class: 'stat' }, 'Счетов пока нет — добавьте во вкладке «Счета и категории».')));
 
       /* категории расходов */
@@ -3365,19 +3390,20 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         cats.length ? h('div', { class: 'fin-coins' }, cats.map((c) => {
           const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0).reduce((s2, t) => s2 + Math.abs(t.amount), 0);
-          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }), { drop: (e) => dropOnCategory(c, e) });
+          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }), { drop: (e) => dropOnCategory(c, e), emoji: c.emoji, fallback: '📦' });
         })) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте во вкладке «Счета и категории».')));
     },
 
-    /* круглый кружок: название сверху, сумма снизу; монетки можно перетаскивать */
+    /* круглый кружок: эмодзи, название сверху, сумма снизу; монетки можно перетаскивать */
     coin(name, color, sub1, sub2, onclick, opts) {
       opts = opts || {};
       const c = color || 'var(--accent)';
       const m = name.match(/\p{Extended_Pictographic}/u);
+      const glyph = opts.emoji || (m && m[0]) || opts.fallback || '💰';
       const el = h('button', { type: 'button', class: 'fin-coin', title: name, onclick, draggable: opts.drag ? 'true' : null },
         h('span', { class: 'fin-coin-name' }, name),
         h('span', { class: 'fin-coin-face', style: { background: 'linear-gradient(145deg, ' + c + ', ' + c + 'b3)' } },
-          m ? h('b', { class: 'fin-coin-emoji' }, m[0]) : h('b', { class: 'fin-coin-letter' }, (name || '?').trim().charAt(0).toUpperCase())),
+          h('b', { class: 'fin-coin-emoji' }, glyph)),
         h('span', { class: 'fin-coin-sub', style: { color: String(sub1).startsWith('−') ? 'var(--red)' : undefined } }, sub1),
         sub2 ? h('span', { class: 'fin-coin-sub muted' }, sub2) : null);
       if (opts.drag) {
@@ -3445,7 +3471,9 @@ window.PLANNER_CONFIG = {
       const accList = h('div', { class: 'fin-rows' });
       st.accounts.forEach((a) => {
         const name = h('input', { type: 'text', value: a.name, onchange: (e) => { a.name = e.target.value.trim() || a.name; a.updatedAt = nowISO(); Store.commit(); } });
+        const em = emojiPicker(a.emoji || '', (v) => { a.emoji = v; a.updatedAt = nowISO(); Store.commit(); });
         accList.append(h('div', { class: 'fin-row edit' },
+          em.root,
           h('input', { type: 'color', value: a.color || '#4aa8ff', title: 'Цвет', oninput: (e) => { a.color = e.target.value; a.updatedAt = nowISO(); Store.commit(); } }),
           name,
           h('span', { class: 'fin-row-sum' }, money(accountBalance(a))),
@@ -3454,6 +3482,7 @@ window.PLANNER_CONFIG = {
             Store.commit(); toast('Счёт удалён');
           } }, icon('trash', 14))));
       });
+      const accEmoji = emojiPicker('💳');
       const accName = h('input', { type: 'text', placeholder: 'Новый счёт: Наличные, Сбер, Тинькофф…', required: true });
       const accColor = h('input', { type: 'color', value: '#22c6a8' });
       const accStart = h('input', { type: 'number', placeholder: 'Начальный баланс', value: '0' });
@@ -3461,15 +3490,17 @@ window.PLANNER_CONFIG = {
         e.preventDefault();
         const v = accName.value.trim();
         if (!v) return;
-        st.accounts.push({ id: uid(), name: v, color: accColor.value, start: Number(accStart.value) || 0, createdAt: nowISO(), updatedAt: nowISO() });
+        st.accounts.push({ id: uid(), name: v, emoji: accEmoji.value, color: accColor.value, start: Number(accStart.value) || 0, createdAt: nowISO(), updatedAt: nowISO() });
         Store.commit(); toast('Счёт добавлен');
-      } }, accName, accColor, accStart, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
+      } }, accEmoji.root, accName, accColor, accStart, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
 
       const catList = h('div', { class: 'fin-rows' });
       st.finCats.forEach((c) => {
         const name = h('input', { type: 'text', value: c.name, onchange: (e) => { c.name = e.target.value.trim() || c.name; c.updatedAt = nowISO(); Store.commit(); } });
+        const em = emojiPicker(c.emoji || '', (v) => { c.emoji = v; c.updatedAt = nowISO(); Store.commit(); });
         const limit = h('input', { type: 'number', value: String(c.limit || 0), title: 'Лимит в месяц', onchange: (e) => { c.limit = Number(e.target.value) || 0; c.updatedAt = nowISO(); Store.commit(); } });
         catList.append(h('div', { class: 'fin-row edit' },
+          em.root,
           h('input', { type: 'color', value: c.color || '#22c6a8', title: 'Цвет', oninput: (e) => { c.color = e.target.value; c.updatedAt = nowISO(); Store.commit(); } }),
           name,
           h('span', { class: 'stat' }, c.kind === 'income' ? 'доход' : 'лимит/мес'),
@@ -3479,6 +3510,7 @@ window.PLANNER_CONFIG = {
             Store.commit(); toast('Категория удалена');
           } }, icon('trash', 14))));
       });
+      const catEmoji = emojiPicker('📦');
       const catName = h('input', { type: 'text', placeholder: 'Новая категория: Кафе, Спорт…', required: true });
       const catColor = h('input', { type: 'color', value: '#b388ff' });
       const catKind = h('select', null,
@@ -3489,9 +3521,9 @@ window.PLANNER_CONFIG = {
         e.preventDefault();
         const v = catName.value.trim();
         if (!v) return;
-        st.finCats.push({ id: uid(), name: v, color: catColor.value, limit: Number(catLimit.value) || 0, kind: catKind.value, createdAt: nowISO(), updatedAt: nowISO() });
+        st.finCats.push({ id: uid(), name: v, emoji: catEmoji.value, color: catColor.value, limit: Number(catLimit.value) || 0, kind: catKind.value, createdAt: nowISO(), updatedAt: nowISO() });
         Store.commit(); toast('Категория добавлена');
-      } }, catName, catColor, catKind, catLimit, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
+      } }, catEmoji.root, catName, catColor, catKind, catLimit, h('button', { type: 'submit', class: 'primary' }, icon('plus', 14), 'Добавить'));
 
       s.append(
         h('div', { class: 'panel' },
@@ -3570,6 +3602,23 @@ window.PLANNER_CONFIG = {
     return Math.max(0, (Number(d.total) || 0) - debtPaid(d));
   }
 
+  /* ---------- Выбор эмодзи ---------- */
+  const EMOJIS = ['💰', '💵', '💳', '🏦', '🪙', '💸', '🧾', '🎁', '🛒', '🏠', '🏡', '🛋', '🧹', '🚗', '🚌', '⛽', '🚲', '🚕', '🍔', '🍕', '☕', '🍽', '🥗', '🍰', '🎬', '🎮', '🎧', '🎵', '📱', '💻', '🔧', '💊', '🏥', '💪', '🧘', '📚', '🎓', '👔', '👠', '💇', '🐶', '🐱', '👶', '🎂', '✈️', '🏖', '⚽', '🏆', '🌸', '🍀', '🎈', '🚀', '🧠', '📦', '🎯', '📝', '🎨', '🧩', '🔥', '✨'];
+
+  function emojiPicker(initial, onpick) {
+    let val = initial || '';
+    const btn = h('button', { type: 'button', class: 'emoji-btn', title: 'Выбрать эмодзи', onclick: () => palette.classList.toggle('hidden') }, val || '😀');
+    const palette = h('div', { class: 'emoji-palette hidden' }, EMOJIS.map((e) => h('button', { type: 'button', title: e, onclick: (ev) => {
+      ev.preventDefault();
+      val = e;
+      btn.textContent = e;
+      palette.classList.add('hidden');
+      if (onpick) onpick(e);
+    } }, e)));
+    const root = h('div', { class: 'emoji-field' }, btn, palette);
+    return { root, get value() { return val; } };
+  }
+
   /* ---------- Калькулятор операции: счёт → категория → сумма → дата ---------- */
   const CalcModal = {
     open(pre, tx) {
@@ -3589,8 +3638,8 @@ window.PLANNER_CONFIG = {
       const accSel = h('select', { class: 'calc-sel', 'aria-label': 'Счёт' },
         st.accounts.map((a) => h('option', { value: a.id, selected: a.id === d.accountId }, a.name)));
       const catSel = h('select', { class: 'calc-sel', 'aria-label': 'Категория', onchange: () => { kind = (catById(catSel.value) || {}).kind || kind; updKind(); } },
-        h('optgroup', { label: 'Расходы' }, st.finCats.filter((c) => c.kind === 'expense').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, c.name))),
-        h('optgroup', { label: 'Доходы' }, st.finCats.filter((c) => c.kind === 'income').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, c.name))));
+        h('optgroup', { label: 'Расходы' }, st.finCats.filter((c) => c.kind === 'expense').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, (c.emoji ? c.emoji + ' ' : '') + c.name))),
+        h('optgroup', { label: 'Доходы' }, st.finCats.filter((c) => c.kind === 'income').map((c) => h('option', { value: c.id, selected: c.id === d.catId }, (c.emoji ? c.emoji + ' ' : '') + c.name))));
       const kindTag = h('span', { class: 'calc-kind' });
       const updKind = () => {
         kindTag.textContent = kind === 'expense' ? 'расход' : 'доход';
