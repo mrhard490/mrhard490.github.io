@@ -734,6 +734,44 @@ select option { background: var(--bg-2); color: var(--text); }
 .emoji-palette button { border: none; background: none; font-size: 17px; cursor: pointer; border-radius: 8px; padding: 4px 2px; line-height: 1; }
 .emoji-palette button:hover { background: rgba(255,255,255,.12); }
 
+/* Финансы: обзор как в CoinKeeper */
+.fin-band { padding: 16px 2px; border-top: 1px solid var(--line-2); }
+.fin-band:first-of-type { border-top: none; }
+.fin-coin-face.ghost {
+  background: rgba(255,255,255,.05);
+  box-shadow: none;
+  border: 1.5px dashed var(--line-2);
+  color: var(--dim);
+  font-size: 22px;
+  font-weight: 300;
+}
+.fin-coin-face.ghost:hover { border-color: var(--accent); color: var(--accent); transform: none; }
+.fin-coin-add .fin-coin-name { visibility: hidden; }
+
+/* палитра эмодзи: на телефоне статично, внутри строки */
+@media (max-width: 720px) {
+  .fin-coins { grid-template-columns: repeat(4, 1fr); gap: 14px 4px; }
+  .fin-row.edit { flex-wrap: wrap; }
+  .emoji-palette { position: static; width: 100%; box-shadow: none; grid-column: 1 / -1; margin-top: 6px; }
+}
+
+/* подсказки последних описаний */
+.calc-sugg { display: flex; gap: 8px; flex-wrap: wrap; margin: -2px 0 10px; }
+.calc-sugg-chip { border: none; background: none; color: var(--dim); font-size: 13px; cursor: pointer; padding: 2px 0; }
+.calc-sugg-chip:hover { color: var(--text); text-decoration: underline; }
+
+/* итоги под графиком */
+.fin-totals { margin-top: 10px; }
+.fin-total-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--line-2); }
+.fin-total-row b:first-child { flex: 0 0 90px; }
+.fin-total-row .stat { flex: 1; }
+.fin-total-row b:last-child { margin-left: auto; }
+
+/* нижняя строка баланса */
+.fin-summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 6px; margin-top: 8px; border-top: 1px solid var(--line-2); }
+.fin-summary .right { text-align: right; }
+.fin-summary b { font-size: 17px; }
+
 </style>
 </head>
 <body>
@@ -3365,33 +3403,37 @@ window.PLANNER_CONFIG = {
         if (data.startsWith('income:')) CalcModal.open({ catId: data.slice(7), accountId: a.id });
       };
 
-      /* доходы */
+      /* доходы — полосой, как в CoinKeeper */
       const income = st.finCats.filter((c) => c.kind === 'income');
-      s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, 'Доходы'),
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
+      s.append(h('div', { class: 'fin-band' },
         income.length ? h('div', { class: 'fin-coins' }, income.map((c) => {
           const got = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount > 0).reduce((s2, t) => s2 + t.amount, 0);
-          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }), { drag: 'income:' + c.id, emoji: c.emoji, fallback: '💰' });
-        })) : h('p', { class: 'stat' }, 'Добавьте источники дохода: Зарплата, Подарки, Проценты…')));
+          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }), { drag: 'income:' + c.id, emoji: c.emoji, fallback: '💰', subColor: 'var(--orange)' });
+        }).concat([this.plusCoin(() => { this.tab = 'accounts'; this.render(); })])) : this.plusCoin(() => { this.tab = 'accounts'; this.render(); })));
 
       /* счета */
-      s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, 'Счета'),
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
-        st.accounts.length ? h('div', { class: 'fin-coins' }, st.accounts.map((a) =>
-          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, { drag: 'account:' + a.id, drop: (e) => dropOnAccount(a, e), emoji: a.emoji, fallback: '💳' })))
-          : h('p', { class: 'stat' }, 'Счетов пока нет — добавьте во вкладке «Счета и категории».')));
+      s.append(h('div', { class: 'fin-band' },
+        h('div', { class: 'fin-coins' },
+          st.accounts.map((a) => this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, { drag: 'account:' + a.id, drop: (e) => dropOnAccount(a, e), emoji: a.emoji, fallback: '💳', subColor: 'var(--orange)' })),
+          [this.plusCoin(() => { this.tab = 'accounts'; this.render(); })])));
 
       /* категории расходов */
       const cats = st.finCats.filter((c) => c.kind === 'expense');
-      s.append(h('div', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', null, 'Расходы'),
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
-        cats.length ? h('div', { class: 'fin-coins' }, cats.map((c) => {
-          const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0).reduce((s2, t) => s2 + Math.abs(t.amount), 0);
-          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }), { drop: (e) => dropOnCategory(c, e), emoji: c.emoji, fallback: '📦' });
-        })) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте во вкладке «Счета и категории».')));
+      s.append(h('div', { class: 'fin-band' },
+        h('div', { class: 'fin-coins' },
+          cats.map((c) => {
+            const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0).reduce((s2, t) => s2 + Math.abs(t.amount), 0);
+            return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }), { drop: (e) => dropOnCategory(c, e), emoji: c.emoji, fallback: '📦', subColor: c.limit > 0 && spent > c.limit ? 'var(--red)' : 'var(--green)' });
+          }),
+          [this.plusCoin(() => { this.tab = 'accounts'; this.render(); })])));
+    },
+
+    /* круглая кнопка «+» — добавить счёт/категорию */
+    plusCoin(onclick) {
+      return h('button', { type: 'button', class: 'fin-coin', title: 'Добавить', onclick },
+        h('span', { class: 'fin-coin-name' }, '\u00a0'),
+        h('span', { class: 'fin-coin-face ghost' }, '+'),
+        h('span', { class: 'fin-coin-sub' }, '\u00a0'));
     },
 
     /* круглый кружок: эмодзи, название сверху, сумма снизу; монетки можно перетаскивать */
@@ -3404,7 +3446,7 @@ window.PLANNER_CONFIG = {
         h('span', { class: 'fin-coin-name' }, name),
         h('span', { class: 'fin-coin-face', style: { background: 'linear-gradient(145deg, ' + c + ', ' + c + 'b3)' } },
           h('b', { class: 'fin-coin-emoji' }, glyph)),
-        h('span', { class: 'fin-coin-sub', style: { color: String(sub1).startsWith('−') ? 'var(--red)' : undefined } }, sub1),
+        h('span', { class: 'fin-coin-sub', style: { color: String(sub1).startsWith('−') ? 'var(--red)' : (opts.subColor || undefined) } }, sub1),
         sub2 ? h('span', { class: 'fin-coin-sub muted' }, sub2) : null);
       if (opts.drag) {
         el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', opts.drag); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); });
@@ -3432,6 +3474,58 @@ window.PLANNER_CONFIG = {
         list = list.filter((t) => this.filter.kind === 'acc' ? t.accountId === this.filter.id : t.catId === this.filter.id);
       }
       list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      /* график: доходы и расходы за 6 месяцев */
+      const months = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const dm = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const k = ym(dm.getFullYear(), dm.getMonth());
+        months.push({ key: k, label: M_SHORT[dm.getMonth()], inc: monthSum(k, 'income'), exp: monthSum(k, 'expense') });
+      }
+      const max = Math.max(1, ...months.map((m2) => Math.max(m2.inc, m2.exp)));
+      const W = 640, H = 180, pad = 30;
+      const px = (i) => pad + i * ((W - pad * 2) / (months.length - 1));
+      const py = (v) => H - pad - (v / max) * (H - pad * 2);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('class', 'fin-chart');
+      const poly = (vals, color) => {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        p.setAttribute('points', vals.map((v, i) => px(i) + ',' + py(v)).join(' '));
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', color);
+        p.setAttribute('stroke-width', '3');
+        p.setAttribute('stroke-linejoin', 'round');
+        p.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(p);
+      };
+      months.forEach((m2, i) => {
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', px(i)); t.setAttribute('y', H - 10); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('class', 'fin-chart-label'); t.textContent = m2.label;
+        svg.appendChild(t);
+      });
+      poly(months.map((m2) => m2.exp), 'var(--red)');
+      poly(months.map((m2) => m2.inc), 'var(--green)');
+
+      const inc6 = months.reduce((s2, m2) => s2 + m2.inc, 0);
+      const exp6 = months.reduce((s2, m2) => s2 + m2.exp, 0);
+      const incM = months[months.length - 1].inc, expM = months[months.length - 1].exp;
+
+      s.append(h('div', { class: 'panel' },
+        h('div', { class: 'panel-head' }, h('h2', null, 'Расходы и доходы'),
+          h('div', { class: 'chips' },
+            h('span', { class: 'chip', style: { color: 'var(--green)' } }, '● Доходы'),
+            h('span', { class: 'chip', style: { color: 'var(--red)' } }, '● Расходы'))),
+        svg,
+        h('div', { class: 'fin-totals' },
+          h('div', { class: 'fin-total-row' }, h('b', { style: { color: 'var(--red)' } }, 'Расходы'),
+            h('span', { class: 'stat' }, 'за 6 мес: ' + money(exp6)),
+            h('b', { style: { color: 'var(--red)' } }, money(expM))),
+          h('div', { class: 'fin-total-row' }, h('b', { style: { color: 'var(--green)' } }, 'Доходы'),
+            h('span', { class: 'stat' }, 'за 6 мес: ' + money(inc6)),
+            h('b', { style: { color: 'var(--green)' } }, money(incM))))));
       const panel = h('div', { class: 'panel' },
         h('div', { class: 'panel-head' }, h('h2', null, icon('task', 18), 'Операции'),
           h('button', { type: 'button', class: 'ghost sm', onclick: () => CalcModal.open() }, icon('plus', 14), 'Операция')));
@@ -3463,6 +3557,13 @@ window.PLANNER_CONFIG = {
           h('span', { class: 'fin-row-sum', style: { color: t.amount < 0 ? 'var(--red)' : 'var(--green)' } }, moneySigned(t.amount))));
       });
       s.append(panel);
+
+      /* нижняя строка: баланс и всего */
+      const balance = st.accounts.reduce((sum, a) => sum + accountBalance(a), 0);
+      const totalAll = st.finTx.reduce((s2, t) => s2 + (Number(t.amount) || 0), 0);
+      s.append(h('div', { class: 'fin-summary' },
+        h('div', null, h('b', null, money(balance)), h('div', { class: 'stat' }, 'баланс')),
+        h('div', { class: 'right' }, h('b', { style: { color: totalAll >= 0 ? 'var(--green)' : 'var(--red)' } }, moneySigned(totalAll)), h('div', { class: 'stat' }, 'всего'))));
     },
 
     /* ---------- Счета и категории ---------- */
@@ -3695,6 +3796,11 @@ window.PLANNER_CONFIG = {
       const foot = h('div', { class: 'calc-foot' },
         dateChip('Вчера', yDate), dateChip('Сегодня', todayYMD()), dateInput);
 
+      /* подсказки: прошлые описания */
+      const recents = [...new Set(st.finTx.map((t) => (t.note || '').trim() || (t.title || '').trim()).filter(Boolean))].slice(0, 3);
+      const sugg = recents.length ? h('div', { class: 'calc-sugg' }, recents.map((s2) =>
+        h('button', { type: 'button', class: 'calc-sugg-chip', onclick: () => { note.value = s2; note.focus(); } }, s2))) : null;
+
       const confirm = () => {
         const src = (expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/\s/g, '');
         let v = Number(src);
@@ -3716,7 +3822,7 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'icon-btn', title: 'Закрыть', onclick: () => Modal.close() }, icon('x')),
           accSel, h('span', { class: 'calc-arrow' }, '›'), catSel, kindTag,
           h('button', { type: 'button', class: 'icon-btn', title: 'Готово', onclick: confirm }, icon('check'))),
-        h('div', { class: 'calc-note-row' }, note, noteMore), display, pad, foot,
+        h('div', { class: 'calc-note-row' }, note, noteMore), sugg, display, pad, foot,
         h('div', { class: 'modal-actions' },
           isNew ? null : h('button', { type: 'button', class: 'danger', onclick: () => {
             st.finTx = st.finTx.filter((x) => x.id !== tx.id);
