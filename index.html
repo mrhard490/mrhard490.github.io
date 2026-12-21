@@ -685,6 +685,12 @@ select option { background: var(--bg-2); color: var(--text); }
 .time-row input { flex: 1; min-width: 0; }
 .ev-goal { border-style: solid !important; }
 
+/* порядок карточек и целей */
+.card-move { display: inline-flex; gap: 2px; margin-left: auto; }
+.move-btn { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--muted); font-size: 12px; cursor: pointer; line-height: 1; }
+.move-btn:hover { background: rgba(255,255,255,.1); color: var(--text); }
+.sub-item .sub-del { min-width: 20px; }
+
 </style>
 </head>
 <body>
@@ -1353,9 +1359,15 @@ window.PLANNER_CONFIG = {
           e.preventDefault(); body.classList.remove('dragover');
           const id = e.dataTransfer.getData('text/plain');
           const t = Store.state.tasks.find((x) => x.id === id);
-          if (!t || t.column === col.id) return;
-          t.column = col.id; t.done = col.id === 'done'; t.updatedAt = nowISO();
-          Store.commit();
+          if (!t) return;
+          /* вставляем перед той карточкой, над которой отпустили */
+          const cards = [...body.querySelectorAll('.card')].filter((c) => c.dataset.id !== id);
+          let before = null;
+          for (const c of cards) {
+            const r = c.getBoundingClientRect();
+            if (e.clientY < r.top + r.height / 2) { before = Store.state.tasks.find((x) => x.id === c.dataset.id) || null; break; }
+          }
+          this.place(t, col.id, before);
         },
       });
       if (this.adding === col.id) {
@@ -1387,6 +1399,38 @@ window.PLANNER_CONFIG = {
       if (inp) inp.focus();
     },
 
+    /** Поставить задачу на место: в колонку, перед карточкой before (или в конец) */
+    place(t, column, before) {
+      const all = Store.state.tasks;
+      const idx = all.indexOf(t);
+      if (idx >= 0) all.splice(idx, 1);
+      t.column = column;
+      t.done = column === 'done';
+      if (before) {
+        const bi = all.indexOf(before);
+        all.splice(bi < 0 ? all.length : bi, 0, t);
+      } else {
+        let last = -1;
+        all.forEach((x, i) => { if (x.column === column) last = i; });
+        all.splice(last + 1, 0, t);
+      }
+      t.updatedAt = nowISO();
+      Store.commit();
+    },
+
+    /** Поднять / опустить карточку внутри колонки */
+    move(t, dir) {
+      const all = Store.state.tasks;
+      const same = all.filter((x) => x.column === t.column);
+      const i = same.indexOf(t), j = i + dir;
+      if (j < 0 || j >= same.length) return;
+      const other = same[j];
+      const ai = all.indexOf(t), aj = all.indexOf(other);
+      all[ai] = other; all[aj] = t;
+      t.updatedAt = nowISO(); other.updatedAt = nowISO();
+      Store.commit();
+    },
+
     toggleDone(t, done) {
       t.done = done;
       t.column = done ? 'done' : 'inbox';
@@ -1413,7 +1457,9 @@ window.PLANNER_CONFIG = {
           t.sub.forEach((sg, i) => list.append(h('label', { class: 'sub-item' },
             h('input', { type: 'checkbox', checked: !!sg.done, onchange: (e) => { sg.done = e.target.checked; t.updatedAt = nowISO(); Store.commit(); } }),
             h('span', null, sg.title),
-            h('button', { type: 'button', class: 'sub-del', title: 'Удалить цель', onclick: () => { t.sub.splice(i, 1); t.updatedAt = nowISO(); Store.commit(); } }, icon('x', 12)))));
+            h('button', { type: 'button', class: 'sub-del', title: 'Выше', onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (i > 0) { const tmp = t.sub[i - 1]; t.sub[i - 1] = t.sub[i]; t.sub[i] = tmp; t.updatedAt = nowISO(); Store.commit(); } } }, '↑'),
+            h('button', { type: 'button', class: 'sub-del', title: 'Ниже', onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (i < t.sub.length - 1) { const tmp = t.sub[i + 1]; t.sub[i + 1] = t.sub[i]; t.sub[i] = tmp; t.updatedAt = nowISO(); Store.commit(); } } }, '↓'),
+            h('button', { type: 'button', class: 'sub-del', title: 'Удалить цель', onclick: (e) => { e.preventDefault(); e.stopPropagation(); t.sub.splice(i, 1); t.updatedAt = nowISO(); Store.commit(); } }, icon('x', 12)))));
           list.append(h('input', { class: 'sub-add', type: 'text', placeholder: '+ Добавить цель', onkeydown: (e) => {
             if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (!v) return; t.sub.push({ id: uid(), title: v, done: false }); t.updatedAt = nowISO(); Store.commit(); this.expanded[t.id] = true; this.renderResults(); const i = this.results.querySelector('.card[data-id="' + t.id + '"] .sub-add'); if (i) i.focus(); }
             if (e.key === 'Escape') e.target.blur();
@@ -1432,6 +1478,9 @@ window.PLANNER_CONFIG = {
       }
       el.append(h('div', { class: 'card-foot' },
         p ? h('span', { class: 'pill-tag', style: { color: p.color } }, p.name) : h('span'),
+        h('span', { class: 'card-move' },
+          h('button', { type: 'button', class: 'move-btn', title: 'Выше', onclick: (e) => { e.stopPropagation(); this.move(t, -1); } }, '↑'),
+          h('button', { type: 'button', class: 'move-btn', title: 'Ниже', onclick: (e) => { e.stopPropagation(); this.move(t, 1); } }, '↓')),
         pr.v ? h('span', { class: 'dot', title: pr.name + ' приоритет', style: { background: pr.color } }) : h('span')));
       return el;
     },
