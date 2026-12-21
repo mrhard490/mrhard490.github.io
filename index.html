@@ -772,6 +772,56 @@ select option { background: var(--bg-2); color: var(--text); }
 .fin-summary .right { text-align: right; }
 .fin-summary b { font-size: 17px; }
 
+/* Калькулятор операции: чистый дизайн */
+.calc-modal { width: min(430px, 96vw); }
+.calc-head { gap: 6px; margin-bottom: 12px; }
+.calc-sel {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: rgba(255,255,255,.04); color: var(--text); font-size: 13px; outline: none;
+}
+.calc-sel:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.calc-arrow { color: var(--dim); font-size: 16px; }
+.calc-kind { font-size: 10px; padding: 3px 9px; border-radius: 999px; letter-spacing: .02em; flex: none; }
+
+.calc-note-row { margin-bottom: 8px; }
+.calc-note { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); color: var(--text); }
+.calc-note:focus { outline: none; border-color: var(--accent); }
+.calc-more { width: 36px; height: 36px; }
+
+/* подсказки — аккуратные пилюли */
+.calc-sugg { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.calc-sugg-chip {
+  border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--muted);
+  font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+}
+.calc-sugg-chip:hover { border-color: var(--accent); color: var(--text); }
+
+/* табло */
+.calc-display {
+  min-height: 88px; border-radius: 16px; padding: 18px 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+  border: 1px solid var(--line-2);
+}
+.calc-expr { font-size: 36px; font-weight: 600; letter-spacing: .5px; }
+.calc-cur { font-size: 20px; }
+
+/* клавиатура: идеальные круги */
+.calc-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; justify-items: center; }
+.calc-key {
+  width: 100%; max-width: 66px; height: auto; aspect-ratio: 1 / 1;
+  border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255,255,255,.03);
+  color: var(--text); font-size: 20px; font-weight: 500; cursor: pointer; padding: 0;
+}
+.calc-key:hover { background: rgba(255,255,255,.1); }
+.calc-key.op { color: var(--accent); font-size: 22px; }
+.calc-key.eq { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.calc-key.eq:hover { background: var(--accent); filter: brightness(1.1); }
+
+/* нижняя строка дат */
+.calc-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.calc-foot .chip { border-radius: 999px; padding: 7px 14px; }
+.calc-date { border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255,255,255,.04); color: var(--text); padding: 7px 10px; }
+
 </style>
 </head>
 <body>
