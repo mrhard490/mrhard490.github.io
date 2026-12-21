@@ -691,6 +691,24 @@ select option { background: var(--bg-2); color: var(--text); }
 .move-btn:hover { background: rgba(255,255,255,.1); color: var(--text); }
 .sub-item .sub-del { min-width: 20px; }
 
+/* Финансы: дизайн кружков как в CoinKeeper */
+.fin-coin-face {
+  width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  box-shadow: 0 8px 18px rgba(0,0,0,.28), inset 0 -10px 18px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.22);
+  transition: transform .14s ease, box-shadow .14s ease;
+}
+.fin-coin:hover .fin-coin-face { transform: translateY(-2px) scale(1.05); box-shadow: 0 12px 24px rgba(0,0,0,.34), inset 0 -10px 18px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.22); }
+.fin-coin-letter { font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.fin-coin-emoji { font-size: 24px; line-height: 1; }
+.fin-coin-name { color: var(--muted); font-size: 11px; }
+.fin-coin-sub { font-size: 12px; }
+.fin-coin.dragging { opacity: .5; }
+.fin-coin.drop-on .fin-coin-face { outline: 3px dashed var(--accent); outline-offset: 4px; transform: scale(1.08); }
+.fin-coin { cursor: grab; }
+.fin-strip { border-bottom: 1px solid var(--line-2); padding: 14px 4px 16px; }
+.fin-strip b { font-size: 19px; letter-spacing: .2px; }
+
 </style>
 </head>
 <body>
@@ -3312,6 +3330,16 @@ window.PLANNER_CONFIG = {
         h('div', null, h('span', { class: 'stat' }, 'Расходы'), h('b', { style: { color: 'var(--red)' } }, money(exp))),
         h('div', null, h('span', { class: 'stat' }, 'В планах'), h('b', { style: { color: 'var(--accent)' } }, money(planned)))));
 
+      /* перетаскивание «монеток»: доход → счёт (приход), счёт → категория (расход) */
+      const dropOnCategory = (c, e) => {
+        const data = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+        if (data.startsWith('account:')) CalcModal.open({ catId: c.id, accountId: data.slice(8) });
+      };
+      const dropOnAccount = (a, e) => {
+        const data = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+        if (data.startsWith('income:')) CalcModal.open({ catId: data.slice(7), accountId: a.id });
+      };
+
       /* доходы */
       const income = st.finCats.filter((c) => c.kind === 'income');
       s.append(h('div', { class: 'panel' },
@@ -3319,7 +3347,7 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         income.length ? h('div', { class: 'fin-coins' }, income.map((c) => {
           const got = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount > 0).reduce((s2, t) => s2 + t.amount, 0);
-          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }));
+          return this.coin(c.name, c.color, money(got), '', () => CalcModal.open({ catId: c.id }), { drag: 'income:' + c.id });
         })) : h('p', { class: 'stat' }, 'Добавьте источники дохода: Зарплата, Подарки, Проценты…')));
 
       /* счета */
@@ -3327,7 +3355,7 @@ window.PLANNER_CONFIG = {
         h('div', { class: 'panel-head' }, h('h2', null, 'Счета'),
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         st.accounts.length ? h('div', { class: 'fin-coins' }, st.accounts.map((a) =>
-          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, true)))
+          this.coin(a.name, a.color, money(accountBalance(a)), '', () => { this.filter = { kind: 'acc', id: a.id, name: a.name }; this.tab = 'tx'; this.render(); }, { drag: 'account:' + a.id, drop: (e) => dropOnAccount(a, e) })))
           : h('p', { class: 'stat' }, 'Счетов пока нет — добавьте во вкладке «Счета и категории».')));
 
       /* категории расходов */
@@ -3337,22 +3365,31 @@ window.PLANNER_CONFIG = {
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { this.tab = 'accounts'; this.render(); } }, 'Настроить')),
         cats.length ? h('div', { class: 'fin-coins' }, cats.map((c) => {
           const spent = st.finTx.filter((t) => (t.date || '').slice(0, 7) === key && t.catId === c.id && t.amount < 0).reduce((s2, t) => s2 + Math.abs(t.amount), 0);
-          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }));
+          return this.coin(c.name, c.color, money(spent), c.limit > 0 ? money(c.limit) : '', () => CalcModal.open({ catId: c.id }), { drop: (e) => dropOnCategory(c, e) });
         })) : h('p', { class: 'stat' }, 'Категорий пока нет — добавьте во вкладке «Счета и категории».')));
-
-      /* большая кнопка «$» */
-      s.append(h('button', { type: 'button', class: 'fin-fab', title: 'Добавить операцию', onclick: () => CalcModal.open() }, '$'));
     },
 
-    /* круглый кружок-иконка: название сверху, сумма снизу */
-    coin(name, color, sub1, sub2, onclick, filled) {
+    /* круглый кружок: название сверху, сумма снизу; монетки можно перетаскивать */
+    coin(name, color, sub1, sub2, onclick, opts) {
+      opts = opts || {};
+      const c = color || 'var(--accent)';
       const m = name.match(/\p{Extended_Pictographic}/u);
-      return h('button', { type: 'button', class: 'fin-coin', title: name, onclick },
+      const el = h('button', { type: 'button', class: 'fin-coin', title: name, onclick, draggable: opts.drag ? 'true' : null },
         h('span', { class: 'fin-coin-name' }, name),
-        h('span', { class: 'fin-coin-face', style: { background: color || 'var(--accent)', color: '#fff' } },
-          m ? h('b', { class: 'fin-coin-emoji' }, m[0]) : icon('budget', 22)),
-        h('span', { class: 'fin-coin-sub' }, sub1),
+        h('span', { class: 'fin-coin-face', style: { background: 'linear-gradient(145deg, ' + c + ', ' + c + 'b3)' } },
+          m ? h('b', { class: 'fin-coin-emoji' }, m[0]) : h('b', { class: 'fin-coin-letter' }, (name || '?').trim().charAt(0).toUpperCase())),
+        h('span', { class: 'fin-coin-sub', style: { color: String(sub1).startsWith('−') ? 'var(--red)' : undefined } }, sub1),
         sub2 ? h('span', { class: 'fin-coin-sub muted' }, sub2) : null);
+      if (opts.drag) {
+        el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', opts.drag); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); });
+        el.addEventListener('dragend', () => el.classList.remove('dragging'));
+      }
+      if (opts.drop) {
+        el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drop-on'); });
+        el.addEventListener('dragleave', () => el.classList.remove('drop-on'));
+        el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('drop-on'); opts.drop(e); });
+      }
+      return el;
     },
 
     card(title, value, ico, color) {
